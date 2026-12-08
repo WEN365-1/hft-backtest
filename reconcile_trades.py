@@ -364,10 +364,12 @@ def markdown_report(result: dict, market: str, symbol: str, date: str | None,
     lines.append(f"- 字段不一致：{result['value_mismatch']}")
     if result.get("match_rate_local") is not None:
         lines.append(f"- 本地匹配率：{result['match_rate_local']:.6f}")
-    if gaps:
+    if gaps and gaps.rows_with_id:
         lines.append(f"- 本地 ID 跳号：{len(gaps.gaps)} 段，共缺 {gaps.missing_total} 笔")
         for gap in gaps.gaps[:10]:
             lines.append(f"  - {gap['previous_id']} → {gap['next_id']}，缺 {gap['missing']} 笔")
+    elif gaps and gaps.rows:
+        lines.append("- 本地 ID 跳号：未检查（本地没有 aggTrade ID）")
     lines.append("")
     lines.append("> 字段级模式只说明成交元组的多重集差异；没有 aggTrade ID 时不能声称逐笔对齐。")
     return "\n".join(lines)
