@@ -58,8 +58,8 @@ async def record_one(market: str, symbol: str, hours: float, store: ParquetEvent
 
 async def record_usdm_trades(symbol: str, hours: float, store: ParquetEventStore,
                              proxy: str | None = None) -> None:
-    """只补录 USD-M 逐笔成交，不重复写深度或快照。"""
-    url = f"wss://fstream.binance.com/ws/{symbol.lower()}@trade"
+    """只补录 USD-M 聚合成交（aggTrade），不重复写深度或快照。"""
+    url = f"wss://fstream.binance.com/market/stream?streams={symbol.lower()}@aggTrade"
     end = time.monotonic() + hours * 3600
     backoff = 1
     while time.monotonic() < end:
@@ -69,7 +69,7 @@ async def record_usdm_trades(symbol: str, hours: float, store: ParquetEventStore
             if proxy:
                 kwargs["proxy"] = proxy
             async with connect(url, **kwargs) as ws:
-                print("usdm 逐笔成交流已连接", flush=True)
+                print("usdm 聚合成交流已连接", flush=True)
                 last_flush = time.monotonic()
                 backoff = 1
                 while time.monotonic() < end:
@@ -79,23 +79,26 @@ async def record_usdm_trades(symbol: str, hours: float, store: ParquetEventStore
                         raw = None
                     recv = now_ms()
                     if raw:
-                        data = json.loads(raw)
-                        if data.get("e") == "trade":
+                        msg = json.loads(raw)
+                        data = msg.get("data", msg)
+                        if data.get("e") == "aggTrade":
                             rows.append({"market": "usdm", "symbol": symbol,
                                 "event_type": "trade", "recv_ts_ms": recv,
                                 "event_ts_ms": data.get("E"), "trade_ts_ms": data.get("T"),
-                                "p": data["p"], "q": data["q"], "m": data["m"]})
+                                "p": data["p"], "q": data["q"], "m": data["m"],
+                                "a": data.get("a"), "f": data.get("f"),
+                                "l": data.get("l")})
                     if time.monotonic() - last_flush >= 60:
                         store.write_batch(rows)
-                        print(f"usdm 已补写 {len(rows)} 条逐笔成交", flush=True)
+                        print(f"usdm 已补写 {len(rows)} 条聚合成交", flush=True)
                         rows, last_flush = [], time.monotonic()
         except Exception as exc:
             store.write_batch(rows)
             rows = []
             store.write_batch([{"market": "usdm", "symbol": symbol,
                 "event_type": "gap", "recv_ts_ms": now_ms(),
-                "reason": f"trade supplement: {exc!r}"}])
-            print(f"usdm 成交流断线：{exc!r}；{backoff}s 后重连", flush=True)
+                "reason": f"aggTrade supplement: {exc!r}"}])
+            print(f"usdm 聚合成交流断线：{exc!r}；{backoff}s 后重连", flush=True)
             await asyncio.sleep(backoff)
             backoff = min(backoff * 2, 30)
         finally:

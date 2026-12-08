@@ -1,0 +1,12 @@
+{
+  "rows": 1783,
+  "rows_with_id": 1783,
+  "first_id": 4157875251,
+  "last_id": 4157877033,
+  "missing_total": 0,
+  "duplicate_ids": 0,
+  "gaps": [],
+  "id_field": "a",
+  "market": "spot",
+  "symbol": "BTCUSDT"
+}

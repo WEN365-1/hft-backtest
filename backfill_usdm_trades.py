@@ -1,4 +1,4 @@
-"""用币安真实 REST aggTrades 补齐 USD-M 实时成交流开始前的研究数据。
+"""用币安真实 REST aggTrades 补齐 USD-M 聚合成交开始前的研究数据。
 
 不伪造接收时间：recv_ts_ms 是实际下载时间，replay_ts_ms/trade_ts_ms 是成交时间。
 示例：python backfill_usdm_trades.py --data-root data/lesson2_real_24h
@@ -152,6 +152,7 @@ def backfill(root: str, symbol: str, manifest_path: str, proxy: str | None,
                              "recv_ts_ms": downloaded_at, "replay_ts_ms": trade_ts,
                              "event_ts_ms": None, "trade_ts_ms": trade_ts,
                              "p": item["p"], "q": item["q"], "m": item["m"],
+                             "a": aggregate_id, "f": item.get("f"), "l": item.get("l"),
                              "source": SOURCE})
             paths = store.write_batch(rows) if rows else []
             manifest["pages"] += 1

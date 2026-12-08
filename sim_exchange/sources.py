@@ -16,13 +16,24 @@ HOUR_MS = 3_600_000
 
 class ParquetReplaySource:
     def __init__(self, root: str | Path, start_ms: int | None = None,
-                 end_ms: int | None = None, speed: float = 0):
+                 end_ms: int | None = None, speed: float = 0,
+                 markets: set[str] | None = None):
         if speed < 0:
             raise ValueError("speed 不能为负数；0 表示尽快回放")
         if start_ms is not None and end_ms is not None and start_ms > end_ms:
             raise ValueError("start_ms 不能晚于 end_ms")
+        if markets is not None:
+            unknown = set(markets) - {"spot", "usdm"}
+            if unknown:
+                raise ValueError(f"未知市场: {sorted(unknown)}")
+            markets = set(markets) or None
         self.store = ParquetEventStore(root)
         self.start_ms, self.end_ms, self.speed = start_ms, end_ms, speed
+        self.markets = markets
+
+    def _market_of(self, path: Path) -> str:
+        return path.relative_to(self.store.root).parts[0]
+
 
     def _file_rows(self, path: Path, batch_size: int = 128) -> Iterator[dict]:
         # 小批次避免“文件数 × 4096”膨胀；finally 确保提前停止也释放文件。
@@ -55,6 +66,8 @@ class ParquetReplaySource:
     def _selected_hours(self) -> list[tuple[int, list[Path]]]:
         groups: dict[int, list[Path]] = {}
         for path in self.store.files():
+            if self.markets is not None and self._market_of(path) not in self.markets:
+                continue
             hour = self._partition_hour_ms(path)
             if self.start_ms is not None and hour + HOUR_MS <= self.start_ms:
                 continue
@@ -87,6 +100,8 @@ class ParquetReplaySource:
         started = 0.0
         for _, paths in self._selected_hours():
             for row in self._merge_hour(paths):
+                if self.markets is not None and row["market"] not in self.markets:
+                    continue
                 replay_ts = replay_time_ms(row)
                 if self.speed > 0:
                     if first_ts is None:

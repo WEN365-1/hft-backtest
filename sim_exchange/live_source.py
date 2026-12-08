@@ -45,10 +45,15 @@ def message_to_event(market: str, symbol: str, raw: str | bytes,
                 "U": data["U"], "u": data["u"], "pu": data.get("pu"),
                 "bids": data["b"], "asks": data["a"]}
     if stream.endswith(("@aggTrade", "@trade")):
-        return {"market": market, "symbol": symbol, "event_type": "trade",
-                "recv_ts_ms": recv_ts_ms, "event_ts_ms": data.get("E"),
-                "trade_ts_ms": data.get("T"), "p": data["p"], "q": data["q"],
-                "m": data["m"]}
+        event = {"market": market, "symbol": symbol, "event_type": "trade",
+                 "recv_ts_ms": recv_ts_ms, "event_ts_ms": data.get("E"),
+                 "trade_ts_ms": data.get("T"), "p": data["p"], "q": data["q"],
+                 "m": data["m"]}
+        # 聚合成交编号（aggTrade）是本次作业对账的主键；逐笔 trade 用 t。
+        for key in ("a", "f", "l", "t"):
+            if data.get(key) is not None:
+                event[key] = data[key]
+        return event
     return None
 
 

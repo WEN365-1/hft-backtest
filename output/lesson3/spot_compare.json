@@ -1,0 +1,25 @@
+{
+  "mode": "fields",
+  "local_rows": 552536,
+  "official_rows": 552536,
+  "matched": 552536,
+  "missing_in_local": 0,
+  "missing_in_official": 0,
+  "value_mismatch": 0,
+  "samples": [],
+  "match_rate_local": 1.0,
+  "match_rate_official": 1.0,
+  "gaps": {
+    "rows": 552536,
+    "rows_with_id": 0,
+    "first_id": null,
+    "last_id": null,
+    "missing_total": 0,
+    "duplicate_ids": 0,
+    "gaps": [],
+    "id_field": "a"
+  },
+  "market": "spot",
+  "symbol": "BTCUSDT",
+  "date": "2026-10-28"
+}

@@ -20,6 +20,7 @@ SCHEMA = pa.schema([
     ("m", pa.bool_()), ("bids", pa.string()), ("asks", pa.string()),
     ("reason", pa.string()), ("source", pa.string()),
     ("replay_ts_ms", pa.int64()),
+    ("a", pa.int64()), ("f", pa.int64()), ("l", pa.int64()), ("t", pa.int64()),
 ])
 
 

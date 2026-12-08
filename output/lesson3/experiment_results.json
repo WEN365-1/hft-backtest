@@ -1,0 +1,85 @@
+{
+  "data": {
+    "run_id": "lesson3_compare",
+    "synthetic": true,
+    "minutes": 10,
+    "events": "data\\lesson3_compare_events"
+  },
+  "old_backtester": {
+    "trade_count": 92,
+    "win_rate": 0.0,
+    "total_pnl": -5537.488940550019,
+    "total_fees": 5520.564640550001,
+    "avg_pnl": -60.19009717989154,
+    "max_drawdown": -5477.788790550022,
+    "gaps": 0,
+    "stale": 10,
+    "applied": 5990,
+    "reanchors": 11,
+    "fee_rate": 0.0005,
+    "latency_ms": 50,
+    "threshold": 0.3
+  },
+  "legacy_strategy_on_new_exchange": {
+    "fills": 265,
+    "trades": 449,
+    "position": [
+      {
+        "market": "usdm",
+        "symbol": "BTCUSDT",
+        "position": 0.0,
+        "average_entry_price": null,
+        "mark_price": 60006.4,
+        "realized_pnl": -16.551499999975693,
+        "unrealized_pnl": 0.0
+      }
+    ],
+    "realized_pnl": -16.551499999975693,
+    "fees": 5520.56536635,
+    "net_cash_pnl": -5537.116866349927
+  },
+  "quote_back": {
+    "cancel_model": "back",
+    "orders_placed": 5757,
+    "quoted_qty": 5.757000000000257,
+    "filled_qty": 0.628,
+    "fill_rate_qty": 0.10908459266978843,
+    "fill_count": 628,
+    "fees": 7.5367718999999855,
+    "realized_pnl": 0.022468948296089357,
+    "net_cash_pnl": -7.514302951632999,
+    "position": [
+      {
+        "market": "usdm",
+        "symbol": "BTCUSDT",
+        "position": -0.006,
+        "average_entry_price": 60005.93850861662,
+        "mark_price": 60006.4,
+        "realized_pnl": 0.022468948296089357,
+        "unrealized_pnl": -0.0027689483002759515
+      }
+    ]
+  },
+  "quote_pro_rata": {
+    "cancel_model": "pro_rata",
+    "orders_placed": 5852,
+    "quoted_qty": 5.852000000000289,
+    "filled_qty": 0.672,
+    "fill_rate_qty": 0.1148325358851618,
+    "fill_count": 672,
+    "fees": 8.064829199999988,
+    "realized_pnl": 0.033707103974105826,
+    "net_cash_pnl": -8.031122095955652,
+    "position": [
+      {
+        "market": "usdm",
+        "symbol": "BTCUSDT",
+        "position": -0.004,
+        "average_entry_price": 60006.073224005624,
+        "mark_price": 60006.4,
+        "realized_pnl": 0.033707103974105826,
+        "unrealized_pnl": -0.0013071039775095414
+      }
+    ]
+  }
+}

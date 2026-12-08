@@ -1,13 +1,16 @@
-"""模拟交易所：只负责行情与接口预留，不在本课实现下单撮合。"""
+"""模拟交易所：行情重建、订阅推送、订单/撮合/账户与不可变事件。"""
 from __future__ import annotations
 
-import copy
+import inspect
 import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from .account import FeeSchedule
+from .events import freeze
+from .interfaces import OrderRequest
+from .matching import LatencyModel, MatchEngine
 from .orderbook import SyncedOrderBook, compare_top, levels
-
 log = logging.getLogger(__name__)
 
 
@@ -31,40 +34,131 @@ class ValidationStats:
         return self.exact_matches / self.snapshot_comparisons if self.snapshot_comparisons else None
 
 
+@dataclass(frozen=True)
+class Subscription:
+    id: int
+    strategy: object
+    topics: frozenset[str]
+
+
 class SimExchange:
-    def __init__(self, source):
+    def __init__(self, source, *, markets: set[str] | None = None,
+                 fees: FeeSchedule | None = None, initial_cash: float = 100_000.0,
+                 order_latency_ms: int | LatencyModel = 5,
+                 cancel_latency_ms: int | LatencyModel = 5,
+                 report_latency_ms: int | LatencyModel = 5,
+                 cancel_model: str = "back"):
         self.source = source
-        self._subscriptions: list[tuple[object, frozenset[str]]] = []
+        self.markets = set(markets) if markets else None
+        self._subscriptions: list[Subscription] = []
+        self._sub_seq = 0
         self._books: dict[tuple[str, str], SyncedOrderBook] = {}
         self._held: dict[tuple[str, str], bool] = defaultdict(bool)
         self._pending: dict[tuple[str, str], list[dict]] = defaultdict(list)
         self._snapshot_checks: dict[tuple[str, str], list[dict]] = defaultdict(list)
+        self._last_bbo: dict[tuple[str, str], tuple] = {}
+        self._now = 0
         self.stats = ValidationStats()
+        self.engine = MatchEngine(
+            self._book_state, self._emit_order, self._emit_fill,
+            fees=fees, initial_cash=initial_cash,
+            order_latency_ms=order_latency_ms,
+            cancel_latency_ms=cancel_latency_ms,
+            report_latency_ms=report_latency_ms,
+            cancel_model=cancel_model,
+        )
 
-    def subscribe(self, strategy, topics: list[str]) -> None:
-        self._subscriptions.append((strategy, frozenset(topics)))
+    # ------------------------------------------------------------ 订阅
+    def subscribe(self, strategy, topics: list[str]) -> Subscription:
+        self._sub_seq += 1
+        subscription = Subscription(self._sub_seq, strategy, frozenset(topics))
+        self._subscriptions.append(subscription)
+        # 兼容旧式策略：回调不接收 exchange 时，也可以通过属性拿到交易所。
+        try:
+            strategy.exchange = self
+        except Exception:
+            pass
+        return subscription
+
+    def unsubscribe(self, target) -> int:
+        """按 Subscription 或 strategy 取消订阅；返回移除的数量。"""
+        before = len(self._subscriptions)
+        if isinstance(target, Subscription):
+            self._subscriptions = [s for s in self._subscriptions if s.id != target.id]
+        else:
+            self._subscriptions = [s for s in self._subscriptions if s.strategy is not target]
+        return before - len(self._subscriptions)
+
+    def _topics(self) -> list[frozenset[str]]:
+        return [s.topics for s in self._subscriptions]
+
+    # ------------------------------------------------------------ 查询/下单
+    def _book_state(self, market: str, symbol: str) -> SyncedOrderBook:
+        return self._books.setdefault((market, symbol), SyncedOrderBook(market, symbol))
 
     def book(self, market: str, symbol: str, depth: int = 20) -> dict:
-        key = (market, symbol)
-        if key not in self._books:
-            self._books[key] = SyncedOrderBook(market, symbol)
-        return self._books[key].top(depth)
+        return self._book_state(market, symbol).top(depth)
 
-    def _notify(self, strategy, callback: str, payload: dict) -> None:
-        # deepcopy 防止一个策略篡改其他策略看到的数据；异常只隔离当前策略。
+    def place_order(self, request: OrderRequest) -> str:
+        return self.engine.place(request, now=self.engine.now)
+
+    def cancel_order(self, order_id: str) -> bool:
+        return self.engine.cancel(order_id, now=self.engine.now)
+
+    def open_orders(self, market: str | None = None, symbol: str | None = None) -> list[dict]:
+        return self.engine.open_orders(market, symbol)
+
+    def order(self, order_id: str) -> dict | None:
+        return self.engine.order(order_id)
+
+    def position(self, market: str, symbol: str) -> dict:
+        return self.engine.position(market, symbol)
+
+    def account(self) -> dict:
+        return self.engine.account_snapshot()
+
+    # ------------------------------------------------------------ 回调
+    @staticmethod
+    def _accepts_exchange(callback) -> bool:
         try:
-            getattr(strategy, callback)(copy.deepcopy(payload))
+            params = list(inspect.signature(callback).parameters.values())
+        except (TypeError, ValueError):
+            return False
+        positional = [p for p in params if p.kind in (
+            inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)]
+        return len(positional) >= 2 or any(
+            p.kind == inspect.Parameter.VAR_POSITIONAL for p in params)
+
+    def _notify(self, strategy, callback: str, payload) -> None:
+        # 事件已在 _publish 中冻结一次；这里不再 deepcopy。
+        try:
+            fn = getattr(strategy, callback)
+            if self._accepts_exchange(fn):
+                fn(payload, self)
+            else:
+                fn(payload)
         except Exception:
             self.stats.callback_errors += 1
             log.exception("策略 %r 的 %s 回调失败，已隔离", strategy, callback)
 
     def _publish(self, topic: str, callback: str, payload: dict) -> None:
+        if not self._subscriptions:
+            return
+        frozen = freeze(payload)
         delivered = 0
-        for strategy, topics in self._subscriptions:
-            if topic in topics:
-                self._notify(strategy, callback, payload)
+        for subscription in self._subscriptions:
+            if topic in subscription.topics or "*" in subscription.topics:
+                self._notify(subscription.strategy, callback, frozen)
                 delivered += 1
         self.stats.pushed[callback] += delivered
+
+    def _emit_order(self, payload: dict) -> None:
+        self._publish(f"{payload['market']}.{payload['symbol']}.order",
+                      "on_order", payload)
+
+    def _emit_fill(self, payload: dict) -> None:
+        self._publish(f"{payload['market']}.{payload['symbol']}.fill",
+                      "on_fill", payload)
 
     def _status(self, market: str, symbol: str, state: str, reason: str = "") -> None:
         self._publish(f"{market}.{symbol}.status", "on_status", {
@@ -73,12 +167,31 @@ class SimExchange:
 
     def _publish_book(self, base_topic: str, event: dict, book: SyncedOrderBook) -> None:
         topic = f"{base_topic}.book"
-        # 核验常无订阅者；此时避免对每条 depth 排序整本簿并构造无用载荷。
-        if any(topic in topics for _, topics in self._subscriptions):
+        if any(topic in topics or "*" in topics for topics in self._topics()):
             self._publish(topic, "on_book", {**event, "book": book.top(20)})
 
+    def _publish_bbo(self, base_topic: str, event: dict, book: SyncedOrderBook) -> None:
+        bid, ask = book.best_bid(), book.best_ask()
+        current = (bid, ask)
+        key = (book.market, book.symbol)
+        changed = self._last_bbo.get(key) != current
+        self._last_bbo[key] = current
+        if not changed:
+            return
+        topic = f"{base_topic}.bbo"
+        if any(topic in topics or "*" in topics for topics in self._topics()):
+            self._publish(topic, "on_bbo", {
+                "market": book.market, "symbol": book.symbol,
+                "recv_ts_ms": event.get("recv_ts_ms"),
+                "last_update_id": book.last_update_id,
+                "bid_price": bid[0] if bid else None,
+                "bid_qty": bid[1] if bid else None,
+                "ask_price": ask[0] if ask else None,
+                "ask_qty": ask[1] if ask else None,
+            })
+
+    # ------------------------------------------------------------ 快照核验
     def _compare_snapshot(self, book: SyncedOrderBook, snapshot: dict) -> None:
-        # 只有同一更新编号才代表同一市场状态，不能直接比较任意到达时刻的簿。
         assert book.last_update_id == int(snapshot["last_update_id"])
         self.stats.snapshot_comparisons += 1
         self.stats.comparisons_by_market[book.market] += 1
@@ -94,8 +207,6 @@ class SimExchange:
                 "snapshot_top20": {"bids": levels(snapshot["bids"])[:20],
                                    "asks": levels(snapshot["asks"])[:20]},
             })
-        # 必须先比较、记结果，再利用已到达的同编号快照扩充未知深度。
-        # 不覆盖已知范围内的缺失/错量，避免掩盖增量维护错误。
         self.stats.coverage_levels_added += book.extend_snapshot_coverage(snapshot)
 
     def _check_pending_snapshots(self, key, book: SyncedOrderBook) -> None:
@@ -107,30 +218,41 @@ class SimExchange:
             elif book.last_update_id == snapshot_id:
                 self._compare_snapshot(book, snapshot)
             else:
-                # 一个聚合 depth 跨过了快照编号，无法拆出事件中间状态，不能假装可比。
                 self.stats.snapshot_skipped_crossed += 1
         self._snapshot_checks[key] = waiting
 
+    # ------------------------------------------------------------ 主循环
     def run(self) -> ValidationStats:
         for event in self.source.events():
             market, symbol, kind = event["market"], event["symbol"], event["event_type"]
+            if self.markets is not None and market not in self.markets:
+                continue
             key = (market, symbol)
             book = self._books.setdefault(key, SyncedOrderBook(market, symbol))
             base_topic = f"{market}.{symbol}"
+            ts = int(event.get("replay_ts_ms") or event["recv_ts_ms"])
+            self._now = ts
+            self.engine.advance_before(ts)
+            self.engine.now = ts
 
             if kind == "gap":
                 book.invalidate()
                 self._pending[key].clear()
                 self._snapshot_checks[key].clear()
+                self._last_bbo.pop(key, None)
                 self._held[key] = True
                 self.stats.gaps += 1
                 self._status(market, symbol, "gap", event.get("reason") or "recorded gap")
+                self.engine.advance_to(ts)
                 continue
 
-            # 缺页后暂停对外推送，但缓存增量供下一张快照衔接。
+            # 缺页期间：只暂停订单簿推送；成交仍然推给策略。
             if self._held[key] and kind != "snapshot":
                 if kind == "depth":
                     self._pending[key].append(event)
+                elif kind == "trade":
+                    self._publish(f"{base_topic}.trade", "on_trade", event)
+                self.engine.advance_to(ts)
                 continue
 
             if kind == "snapshot":
@@ -142,13 +264,13 @@ class SimExchange:
                         self._snapshot_checks[key].append(event)
                     else:
                         self.stats.snapshot_skipped_stale += 1
-                    # 健康簿的周期快照只用于体检；不能用可能较旧的快照倒退重置。
                     self._publish_book(base_topic, event, book)
+                    self._publish_bbo(base_topic, event, book)
+                    self.engine.advance_to(ts)
                     continue
                 was_held = self._held[key]
                 book.apply_snapshot(event)
                 self._held[key] = False
-                # WS 先于 REST 返回的事件在此衔接，不能因尚未快照而丢弃。
                 pending = sorted(self._pending.pop(key, []),
                                  key=lambda x: (x["recv_ts_ms"], x.get("seq") or 0))
                 for index, buffered in enumerate(pending):
@@ -159,13 +281,16 @@ class SimExchange:
                         self.stats.gaps += 1
                         self._status(market, symbol, "gap", "initial snapshot mismatch")
                         break
+                self.engine.on_book_update(market, symbol, event)
                 if was_held and not self._held[key]:
                     self._status(market, symbol, "ready", "resynchronized")
                 if not self._held[key]:
                     self._publish_book(base_topic, event, book)
+                    self._publish_bbo(base_topic, event, book)
             elif kind == "depth":
                 if not book.synced:
                     self._pending[key].append(event)
+                    self.engine.advance_to(ts)
                     continue
                 result = book.apply_depth(event)
                 if result == "gap":
@@ -175,10 +300,18 @@ class SimExchange:
                     self._status(market, symbol, "gap", "depth sequence gap")
                 elif result == "ok":
                     self._check_pending_snapshots(key, book)
+                    self.engine.on_book_update(market, symbol, event)
                     self._publish_book(base_topic, event, book)
+                    self._publish_bbo(base_topic, event, book)
             elif kind == "trade":
+                # 程序刚启动、尚未拿到第一张快照时也照常推送成交。
                 self._publish(f"{base_topic}.trade", "on_trade", event)
+                if book.synced:
+                    self.engine.on_trade(event)
             else:
                 raise ValueError(f"未知事件类型: {kind}")
+            self.engine.advance_to(ts)
+
+        self.engine.flush()
         self.stats.snapshot_pending = sum(len(x) for x in self._snapshot_checks.values())
         return self.stats

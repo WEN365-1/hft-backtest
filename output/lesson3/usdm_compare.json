@@ -1,0 +1,206 @@
+{
+  "mode": "fields",
+  "local_rows": 1612233,
+  "official_rows": 577746,
+  "matched": 0,
+  "missing_in_local": 577746,
+  "missing_in_official": 1612233,
+  "value_mismatch": 0,
+  "samples": [
+    {
+      "missing_in_official": [
+        1793145600003,
+        "80868.40",
+        "0.008",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600010,
+        "80868.40",
+        "0.001",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.008",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.016",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.044",
+        true
+      ],
+      "count": 5
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.001",
+        true
+      ],
+      "count": 3
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.011",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.005",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.002",
+        true
+      ],
+      "count": 2
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.017",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600033,
+        "80868.40",
+        "0.088",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600034,
+        "80868.40",
+        "0.312",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600034,
+        "80868.40",
+        "0.033",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600034,
+        "80868.40",
+        "0.001",
+        true
+      ],
+      "count": 2
+    },
+    {
+      "missing_in_official": [
+        1793145600034,
+        "80868.40",
+        "0.017",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600034,
+        "80868.40",
+        "0.472",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600035,
+        "80868.40",
+        "0.177",
+        true
+      ],
+      "count": 1
+    },
+    {
+      "missing_in_official": [
+        1793145600035,
+        "80868.40",
+        "0.064",
+        true
+      ],
+      "count": 2
+    },
+    {
+      "missing_in_official": [
+        1793145600035,
+        "80868.40",
+        "0.049",
+        true
+      ],
+      "count": 2
+    },
+    {
+      "missing_in_official": [
+        1793145600035,
+        "80868.40",
+        "0.016",
+        true
+      ],
+      "count": 1
+    }
+  ],
+  "match_rate_local": 0.0,
+  "match_rate_official": 0.0,
+  "gaps": {
+    "rows": 1612233,
+    "rows_with_id": 0,
+    "first_id": null,
+    "last_id": null,
+    "missing_total": 0,
+    "duplicate_ids": 0,
+    "gaps": [],
+    "id_field": "a"
+  },
+  "market": "usdm",
+  "symbol": "BTCUSDT",
+  "date": "2026-10-28"
+}

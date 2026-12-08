@@ -1,0 +1,13 @@
+{
+  "rows": 1612233,
+  "rows_with_id": 0,
+  "first_id": null,
+  "last_id": null,
+  "missing_total": 0,
+  "duplicate_ids": 0,
+  "gaps": [],
+  "id_field": "a",
+  "market": "usdm",
+  "symbol": "BTCUSDT",
+  "warning": "本地成交没有 aggTrade 编号（旧批次或逐笔 trade 口径），无法检查跳号；请用 aggTrade 重新录制。"
+}

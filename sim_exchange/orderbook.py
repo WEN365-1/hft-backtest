@@ -109,6 +109,26 @@ class SyncedOrderBook:
             "asks": sorted(self.asks.items())[:depth],
         }
 
+    def qty(self, side: str, price: float | None) -> float:
+        """返回某一侧某价位的可见总量；side 使用 BUY/SELL。"""
+        if price is None:
+            return 0.0
+        book = self.bids if side.upper() == "BUY" else self.asks
+        return float(book.get(float(price), 0.0))
+
+    def best_bid(self) -> tuple[float, float] | None:
+        if not self.bids:
+            return None
+        price = max(self.bids)
+        return price, self.bids[price]
+
+    def best_ask(self) -> tuple[float, float] | None:
+        if not self.asks:
+            return None
+        price = min(self.asks)
+        return price, self.asks[price]
+
+
     def mid_spread(self) -> tuple[float | None, float | None]:
         if not self.bids or not self.asks:
             return None, None

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections import deque
 
+from .interfaces import OrderRequest
 from .storage import replay_time_ms
 
 
@@ -63,3 +64,142 @@ class BrokenStrategy:
 
     def on_status(self, event):
         raise RuntimeError("intentional strategy failure")
+
+
+class LegacyImbalanceStrategy:
+    """第 1 课不平衡度策略的迁移版：同一段数据在新模拟交易所上重跑。"""
+
+    def __init__(self, market="usdm", symbol="BTCUSDT", levels=3,
+                 threshold=0.30, hold_seconds=5.0, qty=1.0, verbose=False):
+        self.market, self.symbol = market, symbol
+        self.levels, self.threshold = levels, threshold
+        self.hold_ms, self.qty = int(hold_seconds * 1000), qty
+        self.verbose = verbose
+        self.position = 0.0
+        self.entry_ts = None
+        self.pending_open = False
+        self.pending_close = False
+        self.fills = []
+        self.orders = []
+
+    def _imbalance(self, book) -> float | None:
+        bids = book.get("bids") or ()
+        asks = book.get("asks") or ()
+        if not bids or not asks:
+            return None
+        bid_vol = sum(float(q) for _, q in bids[:self.levels])
+        ask_vol = sum(float(q) for _, q in asks[:self.levels])
+        total = bid_vol + ask_vol
+        return (bid_vol - ask_vol) / total if total else None
+
+    def on_book(self, event, exchange):
+        if event["market"] != self.market or event["symbol"] != self.symbol:
+            return
+        now = int(event["recv_ts_ms"])
+        book = event["book"]
+        if self.position == 0 and not self.pending_open:
+            imb = self._imbalance(book)
+            if imb is not None and imb > self.threshold:
+                self.pending_open = True
+                exchange.place_order(OrderRequest(
+                    self.market, self.symbol, "BUY", "MARKET", self.qty,
+                    None, "legacy-open"))
+        elif self.position > 0 and not self.pending_close and self.entry_ts is not None:
+            if now - self.entry_ts >= self.hold_ms:
+                self.pending_close = True
+                exchange.place_order(OrderRequest(
+                    self.market, self.symbol, "SELL", "MARKET", self.position,
+                    None, "legacy-close"))
+
+    def on_fill(self, event, exchange):
+        if event["market"] != self.market or event["symbol"] != self.symbol:
+            return
+        self.fills.append(dict(event))
+        if event["side"] == "BUY":
+            if self.position <= 0:
+                self.entry_ts = int(event.get("report_ts_ms") or event["exchange_ts_ms"])
+            self.position += float(event["quantity"])
+        else:
+            self.position -= float(event["quantity"])
+            if self.position <= 1e-12:
+                self.position = 0.0
+                self.entry_ts = None
+
+    def on_order(self, event, exchange):
+        if event["market"] != self.market or event["symbol"] != self.symbol:
+            return
+        self.orders.append(dict(event))
+        if event["status"] in {"FILLED", "CANCELED", "REJECTED"}:
+            self.pending_open = self.pending_close = False
+
+    def on_status(self, event):
+        return
+
+    def close_all(self, exchange):
+        if self.position > 1e-12:
+            exchange.place_order(OrderRequest(
+                self.market, self.symbol, "SELL", "MARKET", self.position,
+                None, "legacy-final-close"))
+
+
+class QuoteBothSidesStrategy:
+    """一直在买一/卖一挂单的简单做市策略，用于比较两种撤单模型。"""
+
+    def __init__(self, market="usdm", symbol="BTCUSDT", qty=0.001,
+                 max_position=0.01, verbose=False):
+        self.market, self.symbol = market, symbol
+        self.qty, self.max_position = qty, max_position
+        self.verbose = verbose
+        self.position = 0.0
+        self.bid_order = None
+        self.ask_order = None
+        self.last_quote = None
+        self.orders_placed = 0
+        self.quoted_qty = 0.0
+        self.fills = []
+
+    def _cancel(self, exchange, order_id):
+        if order_id:
+            exchange.cancel_order(order_id)
+        return None
+
+    def on_bbo(self, event, exchange):
+        if event["market"] != self.market or event["symbol"] != self.symbol:
+            return
+        bid, ask = event.get("bid_price"), event.get("ask_price")
+        if bid is None or ask is None:
+            return
+        quote = (bid, ask)
+        if quote == self.last_quote:
+            return
+        self.last_quote = quote
+        self.bid_order = self._cancel(exchange, self.bid_order)
+        self.ask_order = self._cancel(exchange, self.ask_order)
+        if self.position < self.max_position:
+            self.bid_order = exchange.place_order(OrderRequest(
+                self.market, self.symbol, "BUY", "LIMIT", self.qty, bid,
+                f"q-bid-{self.orders_placed}"))
+            self.orders_placed += 1
+            self.quoted_qty += self.qty
+        if self.position > -self.max_position:
+            self.ask_order = exchange.place_order(OrderRequest(
+                self.market, self.symbol, "SELL", "LIMIT", self.qty, ask,
+                f"q-ask-{self.orders_placed}"))
+            self.orders_placed += 1
+            self.quoted_qty += self.qty
+
+    def on_fill(self, event, exchange):
+        if event["market"] != self.market or event["symbol"] != self.symbol:
+            return
+        self.fills.append(dict(event))
+        signed = float(event["quantity"]) * (1 if event["side"] == "BUY" else -1)
+        self.position += signed
+
+    def on_book(self, event, exchange):
+        return
+
+    def on_order(self, event, exchange):
+        return
+
+    def on_status(self, event):
+        return
