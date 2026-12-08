@@ -52,8 +52,17 @@ async def record_one(market: str, symbol: str, hours: float, store: ParquetEvent
         if rows:
             store.write_batch(rows)
     _, rest_url = endpoints(market, symbol)
-    store.write_batch([await asyncio.to_thread(snapshot, market, symbol, rest_url, proxy)])
-    print(f"{market} 已到采集终点并保存终点快照", flush=True)
+    try:
+        final = await asyncio.to_thread(snapshot, market, symbol, rest_url, proxy)
+    except Exception as exc:
+        # 终点快照失败不能伪装成正常结束；记录 gap 供后续审计。
+        store.write_batch([{"market": market, "symbol": symbol,
+                            "event_type": "gap", "recv_ts_ms": int(time.time() * 1000),
+                            "reason": f"terminal snapshot failed: {exc!r}"}])
+        print(f"{market} 终点快照失败，已记录 gap：{exc!r}", flush=True)
+    else:
+        store.write_batch([final])
+        print(f"{market} 已到采集终点并保存终点快照", flush=True)
 
 
 async def record_usdm_trades(symbol: str, hours: float, store: ParquetEventStore,
