@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import shutil
 from pathlib import Path
 
 from sim_exchange import ParquetEventStore, ParquetReplaySource, SimExchange
@@ -16,8 +15,8 @@ from sim_exchange.strategies import BrokenStrategy, OneSecondMetricsStrategy
 
 
 def make_demo(root: Path, minutes: int = 3) -> None:
-    if root.exists():
-        shutil.rmtree(root)
+    if root.exists() and any(root.iterdir()):
+        raise ValueError('演示必须指定空目录，避免覆盖原有录制数据')
     store = ParquetEventStore(root)
     start = 1_761_400_000_000  # 固定 UTC 小时边界附近，便于复现分区。
     start -= start % 3_600_000

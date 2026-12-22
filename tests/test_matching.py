@@ -147,11 +147,6 @@ def test_queue_ahead_is_consumed_before_same_price_fill():
 
 
 def test_partial_fill_then_cancel_arrives_after_fill():
-    def cancel_after_first_fill(exchange):
-        if not hasattr(exchange, "_probe_cancel_done"):
-            exchange._probe_cancel_done = True
-            exchange.cancel_order(probe.orders[0]["order_id"])
-
     events = [snap(0, bids=((100, 2),), asks=((101, 1),)),
               trade(20, 100, 3, m=True),   # 队列 2 先消耗，剩余 1 成交
               trade(30, 100, 1, m=True)]   # 撤单在 35 到达，30 仍可成交
@@ -176,25 +171,15 @@ def test_partial_fill_then_cancel_arrives_after_fill():
 
 
 def test_cancel_and_trade_same_timestamp_trade_wins():
-    def cancel_at_30(exchange):
-        exchange.cancel_order(probe.orders[0]["order_id"])
-
-    events = [snap(0, bids=((100, 1),), asks=((101, 1),)),
-              depth(20, 101, bids=((100, 1),)),
-              trade(30, 100, 2, m=True)]
-    ex = SimExchange(Source(events), order_latency_ms=10,
-                     cancel_latency_ms=20, report_latency_ms=5)
-    probe = Probe({0: lambda x: x.place_order(buy_limit(100, 1))})
-    original = probe.on_book
-    def on_book(event, exchange):
-        original(event, exchange)
-        if event["recv_ts_ms"] == 20:
-            cancel_at_30(exchange)
-    probe.on_book = on_book
-    ex.subscribe(probe, TOPICS)
-    ex.run()
-    # 撤单 40 到，成交在 30；成交优先，订单 FILLED。
-    assert ex.order(probe.orders[0]["order_id"])["status"] == "FILLED"
+    events = [snap(0, bids=((100, 1),)), depth(20, 101),
+              depth(30, 102), trade(30, 100, 2, m=True)]
+    actions = {0: lambda x: x.place_order(buy_limit(100, 1)),
+               20: lambda x: x.cancel_order(x.open_orders()[0]['order_id'])}
+    ex, probe, stats = run(events, actions, order_latency_ms=10,
+                           cancel_latency_ms=10, report_latency_ms=5)
+    assert stats.callback_errors == 0
+    assert [f['exchange_ts_ms'] for f in probe.fills] == [30]
+    assert ex.order(probe.orders[0]['order_id'])['status'] == 'FILLED'
 
 
 def test_two_consecutive_market_orders_do_not_reuse_self_consumed_liquidity():
@@ -213,6 +198,44 @@ def test_two_consecutive_market_orders_do_not_reuse_self_consumed_liquidity():
     assert sum(f["quantity"] for f in probe.fills) == pytest.approx(1.5)
 
 
+def test_same_trade_is_not_reused_between_our_orders():
+    def submit(x):
+        x.place_order(buy_limit(100, 1, 'first'))
+        x.place_order(buy_limit(100, 1, 'second'))
+    ex, probe, stats = run([snap(), trade(10, 100, 3.5, True)], {0: submit})
+    assert not stats.callback_errors
+    assert [(f['client_order_id'], f['quantity']) for f in probe.fills] == [('first', 1), ('second', .5)]
+    assert ex.position('usdm', 'BTCUSDT')['position'] == 1.5
+
+
+def test_unrelated_level_does_not_restore_eaten_liquidity():
+    events = [snap(), depth(20, 101, asks=((103, 4),))]
+    ex, probe, stats = run(events, {0: lambda x: x.place_order(buy_market(1)),
+                                   20: lambda x: x.place_order(buy_market(1))})
+    assert not stats.callback_errors
+    assert [f['price'] for f in probe.fills] == [101, 102]
+    assert ex.book('usdm', 'BTCUSDT')['asks'][0] == (101, 1)
+
+
+def test_opposite_side_trade_does_not_mask_cancellation():
+    ex, _, stats = run([snap(), depth(20, 101, bids=((100, 5),)),
+                        trade(25, 100, 3, m=False), depth(30, 102, bids=((100, 2),))],
+                       {0: lambda x: x.place_order(buy_limit(100, 1))}, cancel_model='pro_rata')
+    assert not stats.callback_errors
+    assert ex.order('usdm-1')['queue_ahead'] == pytest.approx(.8)
+
+
+def test_partial_sell_and_cancel_remaining():
+    sell = OrderRequest('usdm', 'BTCUSDT', 'SELL', 'LIMIT', 2, 101)
+    events = [snap(), trade(10, 101, 1.5), trade(25, 102, 5)]
+    ex, probe, stats = run(events, {0: lambda x: x.place_order(sell),
+                                   10: lambda x: x.cancel_order('usdm-1')})
+    assert not stats.callback_errors
+    assert [f['quantity'] for f in probe.fills] == [.5]
+    assert ex.order('usdm-1')['status'] == 'CANCELED'
+    assert ex.position('usdm', 'BTCUSDT')['position'] == -.5
+
+
 def test_order_never_fills_before_arrival_or_reports_before_latency():
     events = [snap(0), trade(5, 101, 0.1), trade(10, 101, 0.1),
               trade(15, 101, 0.1), trade(20, 101, 0.1)]
@@ -221,6 +244,48 @@ def test_order_never_fills_before_arrival_or_reports_before_latency():
     assert len(probe.fills) == 1
     assert probe.fills[0]["exchange_ts_ms"] == 10
     assert probe.fills[0]["report_ts_ms"] == 15
+
+
+def test_query_apis_and_cancel_do_not_leak_fill_in_flight():
+    seen = []
+    def check(x):
+        seen.append((x.order('usdm-1')['status'], len(x.open_orders()),
+                     x.position('usdm', 'BTCUSDT')['position'], x.account()['fees_paid'],
+                     x.account()['cash']))
+    actions = {0: lambda x: x.place_order(buy_market(1)), 9: check, 14: check, 16: check}
+    ex, probe, stats = run([snap(), trade(9, 101, 1), trade(14, 101, 1), trade(16, 101, 1)],
+                           actions, order_latency_ms=10, report_latency_ms=5)
+    assert not stats.callback_errors
+    assert seen[:2] == [('PENDING', 1, 0, 0, 100000)] * 2
+    assert seen[2][:3] == ('FILLED', 0, 1)
+    assert seen[2][3:] == pytest.approx((0.0505, 99999.9495))
+    assert probe.fills[0]['report_ts_ms'] == 15
+    returned = ex.order('usdm-1')
+    returned['status'] = 'PENDING'
+    assert ex.order('usdm-1')['status'] == 'FILLED'
+
+
+def test_spot_balance_and_realized_pnl_use_reported_fees():
+    class Spot:
+        def on_book(self, e, x):
+            side = 'BUY' if e['recv_ts_ms'] == 0 else 'SELL'
+            x.place_order(OrderRequest('spot', 'BTCUSDT', side, 'MARKET', 1))
+    ex = SimExchange(Source([snap(market='spot'), depth(20, 101, market='spot')]))
+    ex.subscribe(Spot(), ['spot.BTCUSDT.book'])
+    assert ex.run().callback_errors == 0
+    assert ex.account()['cash'] == pytest.approx(100000 - 1 - .201)
+    assert ex.account()['realized_pnl'] == -1
+    assert ex.account()['fees_paid'] == pytest.approx(.201)
+
+
+def test_cancel_ack_cannot_reveal_unreported_fill():
+    seen = []
+    _, _, stats = run([snap(), trade(12, 101, 1), trade(16, 101, 1)],
+                      {0: lambda x: x.place_order(buy_market(1)),
+                       12: lambda x: seen.append(x.cancel_order('usdm-1')),
+                       16: lambda x: seen.append(x.cancel_order('usdm-1'))},
+                      order_latency_ms=10, report_latency_ms=5)
+    assert not stats.callback_errors and seen == [True, False]
 
 
 def test_queue_models_differ_after_new_orders_join_and_cancel():

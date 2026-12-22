@@ -1,0 +1,45 @@
+{
+  "validated_at_utc": "2026-12-19T18:13:08.908251+00:00",
+  "event_counts": {
+    "spot.BTCUSDT.depth": 857475,
+    "spot.BTCUSDT.gap": 5,
+    "spot.BTCUSDT.snapshot": 1429,
+    "spot.BTCUSDT.trade": 800124,
+    "usdm.BTCUSDT.depth": 846380,
+    "usdm.BTCUSDT.gap": 5,
+    "usdm.BTCUSDT.snapshot": 1428,
+    "usdm.BTCUSDT.trade": 2287977
+  },
+  "all_required_channels_24h": true,
+  "all_required_replay_channels_24h": true,
+  "covered_hours": 24.00173,
+  "gap_counts": {
+    "recorded_gap_events": 10,
+    "sequence_detected": 1,
+    "total": 11
+  },
+  "snapshot_comparisons": 1457,
+  "top20_exact_matches": 1457,
+  "top20_consistency": 1.0,
+  "snapshot_skipped_crossed": 1393,
+  "snapshot_skipped_stale": 0,
+  "snapshot_pending": 2,
+  "consistency_by_market": {
+    "spot": {
+      "comparisons": 1426,
+      "exact_matches": 1426,
+      "consistency": 1.0
+    },
+    "usdm": {
+      "comparisons": 31,
+      "exact_matches": 31,
+      "consistency": 1.0
+    }
+  },
+  "final_synced": {
+    "spot.BTCUSDT": true,
+    "usdm.BTCUSDT": true
+  },
+  "callback_errors": 0,
+  "scope": "2026-10-27/28: archived depth and snapshot validation only; not evidence for native aggTrade IDs"
+}

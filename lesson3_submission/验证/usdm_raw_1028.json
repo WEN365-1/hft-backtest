@@ -1,0 +1,41 @@
+{
+  "mode": "usdm_raw_multiset_and_official_ranges",
+  "native_agg_id_match": false,
+  "local_rows": 1612233,
+  "official_raw_window": 1605230,
+  "official_raw_gap_segments": 6774,
+  "official_raw_missing_ids": 7003,
+  "matched_raw": 1605230,
+  "only_local": 7003,
+  "only_official": 0,
+  "official_agg_window": 577746,
+  "intervals": {
+    "reproduced": 577374,
+    "raw_id_gap": 371,
+    "boundary": 1
+  },
+  "raw_rows_in_reproduced_ranges": 1603118,
+  "example_unresolved": [
+    {
+      "official_id": 3498290709,
+      "reason": "raw_id_gap"
+    },
+    {
+      "official_id": 3498291137,
+      "reason": "raw_id_gap"
+    },
+    {
+      "official_id": 3498291578,
+      "reason": "raw_id_gap"
+    },
+    {
+      "official_id": 3498295262,
+      "reason": "raw_id_gap"
+    },
+    {
+      "official_id": 3498295505,
+      "reason": "raw_id_gap"
+    }
+  ],
+  "date": "2026-10-28"
+}

@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
+from tempfile import TemporaryDirectory
+from uuid import uuid4
 from pathlib import Path
 
 import pandas as pd
@@ -17,21 +18,10 @@ import runpaths
 from sim_exchange import ParquetEventStore, ParquetReplaySource, SimExchange
 from sim_exchange.strategies import LegacyImbalanceStrategy, QuoteBothSidesStrategy
 
-RUN_ID = "lesson3_compare"
-EVENT_ROOT = Path("data/lesson3_compare_events")
 OUT = Path("output/lesson3")
 
 
-def ensure_sample(minutes: int) -> str:
-    run_id = RUN_ID
-    path = Path(runpaths.data_dir(run_id, create=False))
-    if not (path / "depth.parquet").exists():
-        import make_sample_data
-        make_sample_data.generate(minutes=minutes, run_id=run_id)
-    return run_id
-
-
-def convert_sample(run_id: str) -> Path:
+def convert_sample(run_id: str, root: Path) -> Path:
     """把旧回测器的 depth/aggTrade/snapshots 转成 lesson3 的事件存储。"""
     base = Path(runpaths.data_dir(run_id, create=False))
     depth = pd.read_parquet(base / "depth.parquet").sort_values("recv_ts_ms")
@@ -39,9 +29,7 @@ def convert_sample(run_id: str) -> Path:
     snapshots = [json.loads(line) for line in
                  (base / "snapshots.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
 
-    if EVENT_ROOT.exists():
-        shutil.rmtree(EVENT_ROOT)
-    store = ParquetEventStore(EVENT_ROOT)
+    store = ParquetEventStore(root)
     events = []
     snap = snapshots[0]["snapshot"]
     events.append({
@@ -69,14 +57,19 @@ def convert_sample(run_id: str) -> Path:
     events.sort(key=lambda e: (e["recv_ts_ms"], 0 if e["event_type"] == "snapshot" else
                                1 if e["event_type"] == "depth" else 2))
     store.write_batch(events)
-    return EVENT_ROOT
+    return root
 
 
 def run_old(run_id: str) -> dict:
     depth, agg, snapshots = backtester.load_data(run_id)
     result = backtester.run_backtest(depth, agg, snapshots,
                                      fee=0.0005, latency_ms=50)
-    return result["stats"]
+    stats = result['stats']
+    if not result['trades'].empty:
+        first = result['trades'].iloc[0]
+        stats['first_buy_ms'] = int(first['entry_ts']) - int(snapshots[0]['recv_ts_ms'])
+        stats['first_buy_price'] = float(first['entry_price'])
+    return stats
 
 
 def run_legacy_new(root: Path) -> dict:
@@ -86,13 +79,33 @@ def run_legacy_new(root: Path) -> dict:
     strategy = LegacyImbalanceStrategy()
     ex.subscribe(strategy, ["usdm.BTCUSDT.book", "usdm.BTCUSDT.order",
                             "usdm.BTCUSDT.fill", "usdm.BTCUSDT.status"])
-    ex.run()
+    stats = ex.run()
     strategy.close_all(ex)
-    ex.engine.flush()
+    ex.flush()
+    if stats.callback_errors or stats.gaps:
+        raise RuntimeError('策略回调错误或回放缺页')
     account = ex.account()
+    position = 0.0
+    trips = 0
+    for fill in strategy.fills:
+        position += fill['quantity'] * (1 if fill['side'] == 'BUY' else -1)
+        if abs(position) < 1e-12:
+            trips += 1
+            position = 0.0
+    first = [f for f in strategy.fills if f['order_id'] == strategy.fills[0]['order_id']]
+    entry = {}
+    if first:
+        start = next(ParquetReplaySource(root).events())['recv_ts_ms']
+        entry['first_buy_ms'] = first[0]['exchange_ts_ms'] - start
+        entry['first_buy_price'] = (sum(f['price'] * f['quantity'] for f in first)
+                                    / sum(f['quantity'] for f in first))
     return {
-        "fills": len(strategy.fills),
-        "trades": len(strategy.orders),
+        **entry,
+        'fills': len(strategy.fills),
+        'order_reports': len(strategy.orders),
+        'orders': len({r['order_id'] for r in strategy.orders}),
+        'round_trips': trips,
+        'net_equity_pnl': account['equity'] - 100_000,
         "position": account["positions"],
         "realized_pnl": account["realized_pnl"],
         "fees": account["fees_paid"],
@@ -106,14 +119,17 @@ def run_quote(root: Path, model: str) -> dict:
                      report_latency_ms=0, initial_cash=100_000,
                      cancel_model=model)
     strategy = QuoteBothSidesStrategy(qty=0.001, max_position=0.01)
-    ex.subscribe(strategy, ["usdm.BTCUSDT.bbo", "usdm.BTCUSDT.order",
-                            "usdm.BTCUSDT.fill", "usdm.BTCUSDT.status"])
-    ex.run()
-    ex.engine.flush()
+    ex.subscribe(strategy, ['usdm.BTCUSDT.book', 'usdm.BTCUSDT.order',
+                            'usdm.BTCUSDT.fill', 'usdm.BTCUSDT.status'])
+    stats = ex.run()
+    if stats.callback_errors or stats.gaps:
+        raise RuntimeError('策略回调错误或回放缺页')
     account = ex.account()
     filled = sum(float(f["quantity"]) for f in strategy.fills)
     return {
-        "cancel_model": model,
+        'cancel_model': model,
+        'net_equity_pnl': account['equity'] - 100_000,
+        'unrealized_pnl': account['unrealized_pnl'],
         "orders_placed": strategy.orders_placed,
         "quoted_qty": strategy.quoted_qty,
         "filled_qty": filled,
@@ -130,17 +146,21 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--minutes", type=int, default=10)
     args = parser.parse_args()
+    if args.minutes <= 0:
+        parser.error('分钟数必须为正整数')
+    import make_sample_data
     OUT.mkdir(parents=True, exist_ok=True)
-    run_id = ensure_sample(args.minutes)
-    root = convert_sample(run_id)
-
-    old = run_old(run_id)
-    legacy_new = run_legacy_new(root)
-    quote_back = run_quote(root, "back")
-    quote_pro = run_quote(root, "pro_rata")
+    run_id = f'lesson3_{args.minutes}m_{uuid4().hex[:10]}'
+    make_sample_data.generate(minutes=args.minutes, run_id=run_id)
+    with TemporaryDirectory() as temp:
+        root = convert_sample(run_id, Path(temp))
+        old = run_old(run_id)
+        legacy_new = run_legacy_new(root)
+        quote_back = run_quote(root, 'back')
+        quote_pro = run_quote(root, 'pro_rata')
     result = {
-        "data": {"run_id": run_id, "synthetic": True, "minutes": args.minutes,
-                 "events": str(root)},
+        'data': {'seed': 42, 'synthetic': True, 'minutes': args.minutes,
+                 'order_ms': 50, 'cancel_ms': 50, 'report_ms': 0},
         "old_backtester": old,
         "legacy_strategy_on_new_exchange": legacy_new,
         "quote_back": quote_back,

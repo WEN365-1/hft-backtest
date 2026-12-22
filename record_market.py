@@ -125,10 +125,12 @@ def main() -> None:
     parser.add_argument("--market", choices=["spot", "usdm", "both"], default="both")
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--hours", type=float, default=24)
-    parser.add_argument("--data-root", default="data/lesson2")
+    parser.add_argument("--data-root", required=True)
     parser.add_argument("--proxy", default=None)
     args = parser.parse_args()
     store = ParquetEventStore(args.data_root)
+    if store.root.exists() and any(store.root.iterdir()):
+        parser.error('请指定空目录，避免把新旧批次混在一起')
     markets = ["spot", "usdm"] if args.market == "both" else [args.market]
     asyncio.run(run_all(markets, args.symbol, args.hours, store, args.proxy))
 

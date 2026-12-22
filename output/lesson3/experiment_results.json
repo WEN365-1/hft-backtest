@@ -1,9 +1,11 @@
 {
   "data": {
-    "run_id": "lesson3_compare",
+    "seed": 42,
     "synthetic": true,
     "minutes": 10,
-    "events": "data\\lesson3_compare_events"
+    "order_ms": 50,
+    "cancel_ms": 50,
+    "report_ms": 0
   },
   "old_backtester": {
     "trade_count": 92,
@@ -18,11 +20,18 @@
     "reanchors": 11,
     "fee_rate": 0.0005,
     "latency_ms": 50,
-    "threshold": 0.3
+    "threshold": 0.3,
+    "first_buy_ms": 800,
+    "first_buy_price": 60000.0
   },
   "legacy_strategy_on_new_exchange": {
+    "first_buy_ms": 750,
+    "first_buy_price": 60000.1903,
     "fills": 265,
-    "trades": 449,
+    "order_reports": 449,
+    "orders": 184,
+    "round_trips": 92,
+    "net_equity_pnl": -5537.116866349927,
     "position": [
       {
         "market": "usdm",
@@ -40,45 +49,49 @@
   },
   "quote_back": {
     "cancel_model": "back",
-    "orders_placed": 5757,
-    "quoted_qty": 5.757000000000257,
-    "filled_qty": 0.628,
-    "fill_rate_qty": 0.10908459266978843,
-    "fill_count": 628,
-    "fees": 7.5367718999999855,
-    "realized_pnl": 0.022468948296089357,
-    "net_cash_pnl": -7.514302951632999,
+    "net_equity_pnl": -5.158228819986107,
+    "unrealized_pnl": -0.00329336379913002,
+    "orders_placed": 4029,
+    "quoted_qty": 4.02899999999968,
+    "filled_qty": 0.431,
+    "fill_rate_qty": 0.10697443534376624,
+    "fill_count": 431,
+    "fees": 5.172528819999997,
+    "realized_pnl": 0.01759336379691375,
+    "net_cash_pnl": -5.154935456186649,
     "position": [
       {
         "market": "usdm",
         "symbol": "BTCUSDT",
-        "position": -0.006,
-        "average_entry_price": 60005.93850861662,
+        "position": -0.005,
+        "average_entry_price": 60005.741327240175,
         "mark_price": 60006.4,
-        "realized_pnl": 0.022468948296089357,
-        "unrealized_pnl": -0.0027689483002759515
+        "realized_pnl": 0.01759336379691375,
+        "unrealized_pnl": -0.00329336379913002
       }
     ]
   },
   "quote_pro_rata": {
     "cancel_model": "pro_rata",
-    "orders_placed": 5852,
-    "quoted_qty": 5.852000000000289,
-    "filled_qty": 0.672,
-    "fill_rate_qty": 0.1148325358851618,
-    "fill_count": 672,
-    "fees": 8.064829199999988,
-    "realized_pnl": 0.033707103974105826,
-    "net_cash_pnl": -8.031122095955652,
+    "net_equity_pnl": -5.618581799892127,
+    "unrealized_pnl": 0.0,
+    "orders_placed": 4132,
+    "quoted_qty": 4.131999999999715,
+    "filled_qty": 0.47000000000000003,
+    "fill_rate_qty": 0.11374636979671648,
+    "fill_count": 470,
+    "fees": 5.640581799999996,
+    "realized_pnl": 0.02199999999978901,
+    "net_cash_pnl": -5.618581799892127,
     "position": [
       {
         "market": "usdm",
         "symbol": "BTCUSDT",
-        "position": -0.004,
-        "average_entry_price": 60006.073224005624,
+        "position": 0.0,
+        "average_entry_price": null,
         "mark_price": 60006.4,
-        "realized_pnl": 0.033707103974105826,
-        "unrealized_pnl": -0.0013071039775095414
+        "realized_pnl": 0.02199999999978901,
+        "unrealized_pnl": 0.0
       }
     ]
   }

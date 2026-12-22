@@ -1,0 +1,67 @@
+作业三｜完善模拟交易所
+
+建议先看 01_成交对账说明.pdf 和 02_实验结果说明.pdf。验证/ 内为可核查的统计摘要，不含原始行情。
+本版以 sim-exchange 分支上的作业三为基础。以下命令在解压目录或 Git 仓库根目录运行，使用 Python 3.12。无需密钥，没有实盘下单入口。
+
+一、离线复现（不需要历史数据）
+
+    python -m pip install -r requirements.txt
+    python -m pytest -q
+    python run_lesson3_experiments.py --minutes 10
+
+第三步用固定随机种子 42 生成一批模拟数据，同时交给旧回测器和新交易所，再在同一段数据上比较两种排队模型。结果在 output/lesson3/experiment_results.json，可与 验证/experiment_results.json 对照。每次新建样本，不复用之前请求的不同长度。另可用下式演示双市场缺页恢复（指定空目录）：
+
+    python demo_sim_exchange.py --minutes 3 --data-root data/demo_new
+
+历史 24 小时盘口回归：两个市场共 1,457 次可按相同更新编号比对的快照，前 20 档均一致，其中现货 1,426 次、合约 31 次。另有 1,393 次跨过编号、2 次待定，未计入分母。记录及检测到 11 次缺页，最终都恢复同步。它检验盘口，不证明全天实录成交编号完整，详见 验证/replay_24h.json。
+
+二、按题目逐项复核
+
+01  缺页和启动前：sim_exchange/exchange.py。缺快照时继续推成交，不用旧盘口模拟成交。测试中成交回调时刻为 0、4 毫秒，盘口为 1、2、6、7 毫秒。
+02  编号：sim_exchange/endpoints.py 订阅现货和 U 本位聚合成交；live_source.py 和 storage.py 保留聚合编号 a、首末逐笔编号 f、l。audit_day.py 把全日与本地时间窗分开统计，跳号清单附前后编号、缺失数与前后 UTC 时间；无编号不报零缺失。
+03  策略：回调可接收 (event, exchange)。subscribe 返回句柄，可用 unsubscribe 退订；book、trade、bbo、status、order、fill 分别是盘口、市场成交、最优价量、同步状态、订单状态、本方成交。事件递归只读，共享同一个对象。ParquetReplaySource 的 markets 可限定市场。每个独立实验使用独立的 SimExchange；同一个实例下策略共用一个模拟账户。
+04  撮合：sim_exchange/matching.py。订单与撤单到达前不生效；同毫秒先处理全部市场事件。回报按发送顺序延迟送达，查询订单、持仓、账户只能读取策略已获知的状态。成交按价格、到达顺序分配，挂单在同价成交耗尽前方量后才成交；穿价保守地以该笔可用量为限。自身吃量按市场、方向、价位记录，直到该档更新，不修改对外历史行情。
+05  队列与账务：back 把非成交减量先分给队尾；pro_rata 按扣除成交后剩余队列比例分摊，队前量不超过新可见量。account.py 按现货现金流和合约已实现盈亏分别记账。默认现货挂单/吃单各 0.10%，U 本位 0.02% / 0.05%。不含资金费、强平、返佣及真实市场冲击。
+
+关于延迟：本次实验按本地收到的行情顺序处理；不会再给已录制的行情叠加固定网络延迟。下单、撤单与回报各用独立参数，单位为毫秒，也可以传入带 sample() 方法的延迟模型。交易所按到达时可见盘口成交，策略只看已送达的回报。
+
+手算队列例子：在买价 100 挂 1 BTC，前方 2 BTC。新挂单使可见总量增至 5 BTC，之后无成交撤去 3 BTC。队尾先撤时前方仍有 2 BTC；比例分摊时前方剩 2 × 2/5 = 0.8 BTC。再来 1 BTC 同价主动卖，前者不成交，后者成交 0.2 BTC。见 tests/test_matching.py 的 test_queue_models_differ_after_new_orders_join_and_cancel。
+
+三、完整 UTC 日实录与对账（需要联网）
+
+    python live_day.py --check
+    python live_day.py
+
+第二条命令自动检查双市场连接，正常后等待下一个 UTC 零点前 5 分钟，录至再下一个零点后 5 分钟。北京时间约 07:55 至次日 08:05。请保持终端运行、电脑联网且不休眠。程序等待日档发布，遇到 404 会每 30 分钟重试，最长约 48 小时。每个市场的报告在 data/live_day/YYYY-MM-DD/ 下，原始录制在 raw/，均不提交。
+下载或对账中断可运行 python live_day.py --audit-only YYYY-MM-DD（替换为所录 UTC 日期）。两份报告的 full_day_id_match 都为 true 才算全天一致。若缺失，查看 local.gaps、official_before、official_after 和 window。当前 12 月 18 日的全天统计只覆盖历史接口补采，实时整日验收待补。
+
+四、手动采集与历史复核
+
+实时录制与历史补采是两种证据，禁止共用目录。全天实时实验应提前开始，完整覆盖一个 UTC 日（北京时间 08:00 至次日 08:00），等日档发布后再比对。以下命令会长时间运行并写入本地行情，仅在需要时执行：
+
+    python record_market.py --market both --symbol BTCUSDT --hours 25 --data-root data/live_new
+
+历史补采使用另一个空目录，独立请求 REST，不从官方压缩包生成本地成交。recv_ts_ms 是下载时刻，replay_ts_ms 是成交时刻，不能用它推算网络延迟。合约历史查询有时效限制；若日期已超出可查窗口，须换成两个市场均可查询且日档已发布的完整 UTC 日。
+
+PowerShell 示例：先设置日期和市场；现货用 spot，合约改为 usdm 再运行。历史补采可在相同目录断点续采。
+
+    $day = '2026-12-18'
+    $market = 'spot'
+    $root = "data/rest_$day"
+    python collect_agg_day.py --market $market --date $day --data-root $root
+    python reconcile_trades.py download --market $market --date $day --out-dir data/official
+    python audit_day.py --market $market --date $day --data-root $root --zip "data/official/${market}-BTCUSDT-aggTrades-${day}.zip" --out "output/${market}-${day}.json"
+
+核验实时批次时，只把 $root 换成实际录制目录，跳过 collect_agg_day.py。查看 full_day_id_match、local.gaps、local.duplicate_ids、official_before / official_after 与 window；编号连续不等于覆盖全天。reconcile_trades.py compare --no-window 可对全日作差；scan 可单独查编号。
+
+手动录制 25 小时需在 UTC 零点前一小时内启动，才能覆盖下一完整日。
+
+证据索引（文件名日期均为 2026 年 UTC）：
+    spot_1218.json、usdm_1218.json：同日历史接口独立补采与官方日文件的主对账。
+    official_checksums.json：官方压缩文件名称、字节数和 SHA-256，不含行情内容。
+    live_1219.json：实时短录与相同编号范围的历史接口回查。不是全天样本。
+    spot_1208_*.json：两段现货录制分别对当日日档，停录期间不算段内跳号。
+    replay_24h.json：十月盘口回归；demo_validation.json：三分钟合成断流演示。两者不是同一批。
+    test_summary.json：环境与测试项数量。experiment_results.json：十分钟合成策略对比。
+
+旧批次：2026-10-28 的 spot 无编号，只能按毫秒、价格、数量、方向和重复次数比较；usdm 是逐笔而非聚合成交，audit_day.py 需加 --raw-trades。check_usdm_raw.py 可另传 --data-root、--date、--trades（官方合约逐笔日档）、--agg（聚合日档）和 --out 复查区间，不能据此补写本地编号。验证/ 中的 1028、1208、1219 均为补充证据，不拼接成一天。

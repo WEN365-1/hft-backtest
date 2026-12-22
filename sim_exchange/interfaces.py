@@ -1,4 +1,4 @@
-"""下一课接口契约：本课只定义数据结构，不提前伪造撮合与账户功能。"""
+"""行情源、策略和订单的接口契约。"""
 from __future__ import annotations
 
 from dataclasses import dataclass

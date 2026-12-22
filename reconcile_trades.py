@@ -213,22 +213,23 @@ def _dec(value) -> Decimal:
 
 
 def _same_value(left: dict, right: dict) -> bool:
-    return (_dec(left.get("p")) == _dec(right.get("p"))
-            and _dec(left.get("q")) == _dec(right.get("q"))
-            and bool(left.get("m")) == bool(right.get("m")))
+    return (left.get('T') == right.get('T')
+            and _dec(left['p']) == _dec(right['p'])
+            and _dec(left['q']) == _dec(right['q'])
+            and left['m'] == right['m']
+            and all(left.get(k) is None or left[k] == right.get(k) for k in ('f', 'l')))
 
 
 def compare_trades(local: list[dict], official: list[dict],
                    window: bool = True, max_samples: int = 20) -> dict:
     """优先按 aggTrade ID 对账；本地没有 ID 时退回字段级匹配。"""
     local_has_ids = any(row.get("a") is not None for row in local)
-    official_by_id = {int(row["a"]): row for row in official}
     if window and local:
-        times = [row["T"] for row in local if row.get("T") is not None]
-        if times:
-            lo, hi = min(times), max(times)
-            official_by_id = {k: v for k, v in official_by_id.items()
-                              if lo <= v["T"] <= hi}
+        lo, hi = min(r['T'] for r in local), max(r['T'] for r in local)
+        official = [r for r in official if lo <= r['T'] <= hi]
+    official_by_id = {int(row['a']): row for row in official}
+    if len(official_by_id) != len(official):
+        raise ValueError('官方文件存在重复编号，请先核验来源')
 
     result = {
         "mode": "agg_trade_id" if local_has_ids else "fields",
@@ -238,11 +239,24 @@ def compare_trades(local: list[dict], official: list[dict],
     }
 
     if local_has_ids:
-        local_by_id = {int(row["a"]): row for row in local if row.get("a") is not None}
+        local_by_id = {}
+        conflicts = set()
+        unidentified = 0
+        for row in local:
+            if row.get('a') is None:
+                unidentified += 1
+                continue
+            key = int(row['a'])
+            if key in local_by_id and not _same_value(local_by_id[key], row):
+                conflicts.add(key)
+            local_by_id[key] = row
+        result['unidentified_rows'] = unidentified
+        result['duplicate_rows'] = len(local) - unidentified - len(local_by_id)
+        result['conflicting_ids'] = sorted(conflicts)
         result["missing_in_local"] = len(set(official_by_id) - set(local_by_id))
         result["missing_in_official"] = len(set(local_by_id) - set(official_by_id))
         for key in sorted(set(local_by_id) & set(official_by_id)):
-            if _same_value(local_by_id[key], official_by_id[key]):
+            if key not in conflicts and _same_value(local_by_id[key], official_by_id[key]):
                 result["matched"] += 1
             else:
                 result["value_mismatch"] += 1
@@ -251,20 +265,17 @@ def compare_trades(local: list[dict], official: list[dict],
                                               "official": official_by_id[key]})
     else:
         # 旧批次没有保存 a：只能按 (T,p,q,m) 多重集匹配，结果明确标为字段级。
-        local_keys = [(_int(row.get("T")), str(_dec(row.get("p"))),
-                       str(_dec(row.get("q"))), bool(row.get("m"))) for row in local]
-        official_keys = [(_int(row.get("T")), str(_dec(row.get("p"))),
-                          str(_dec(row.get("q"))), bool(row.get("m")))
-                         for row in official_by_id.values()]
         from collections import Counter
-        lc, oc = Counter(local_keys), Counter(official_keys)
+        def fields(row):
+            return row['T'], _dec(row['p']), _dec(row['q']), row['m']
+        lc, oc = Counter(map(fields, local)), Counter(map(fields, official))
         matched = sum((lc & oc).values())
         result["matched"] = matched
         result["missing_in_local"] = sum((oc - lc).values())
         result["missing_in_official"] = sum((lc - oc).values())
         result["value_mismatch"] = 0
         for key, count in list((lc - oc).items())[:max_samples]:
-            result["samples"].append({"missing_in_official": key, "count": count})
+            result['samples'].append({'missing_in_official': list(map(str, key)), 'count': count})
     result["match_rate_local"] = (result["matched"] / len(local)) if local else None
     result["match_rate_official"] = (result["matched"] / len(official_by_id)) if official_by_id else None
     return result
@@ -424,9 +435,11 @@ def main() -> None:
         report = scan_gaps(rows)
         payload = report.as_dict()
         payload["market"], payload["symbol"] = args.market, args.symbol
-        if report.rows_with_id == 0 and report.rows:
-            payload["warning"] = ("本地成交没有 aggTrade 编号（旧批次或逐笔 trade 口径），"
-                                  "无法检查跳号；请用 aggTrade 重新录制。")
+        payload['date'] = args.date
+        if not report.rows or report.rows_with_id != report.rows:
+            payload['warning'] = '没有成交或编号不全，无法核实完整跳号情况。'
+            if not report.rows_with_id:
+                payload['missing_total'] = None
         text = json.dumps(payload, ensure_ascii=False, indent=2)
         if args.out:
             Path(args.out).parent.mkdir(parents=True, exist_ok=True)

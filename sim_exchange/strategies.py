@@ -31,6 +31,8 @@ class OneSecondMetricsStrategy:
 
     def on_status(self, event: dict) -> None:
         self.statuses.append(event)
+        if event['state'] == 'gap':
+            self.books.pop((event['market'], event['symbol']), None)
 
     def _sample(self, key: tuple[str, str], now: int) -> None:
         trades = self.trades.setdefault(key, deque())
@@ -151,42 +153,29 @@ class QuoteBothSidesStrategy:
         self.qty, self.max_position = qty, max_position
         self.verbose = verbose
         self.position = 0.0
-        self.bid_order = None
-        self.ask_order = None
-        self.last_quote = None
+        self.active = {}
         self.orders_placed = 0
         self.quoted_qty = 0.0
         self.fills = []
 
-    def _cancel(self, exchange, order_id):
-        if order_id:
-            exchange.cancel_order(order_id)
-        return None
-
-    def on_bbo(self, event, exchange):
-        if event["market"] != self.market or event["symbol"] != self.symbol:
+    def on_book(self, event, exchange):
+        if (event['market'], event['symbol']) != (self.market, self.symbol):
             return
-        bid, ask = event.get("bid_price"), event.get("ask_price")
-        if bid is None or ask is None:
-            return
-        quote = (bid, ask)
-        if quote == self.last_quote:
-            return
-        self.last_quote = quote
-        self.bid_order = self._cancel(exchange, self.bid_order)
-        self.ask_order = self._cancel(exchange, self.ask_order)
-        if self.position < self.max_position:
-            self.bid_order = exchange.place_order(OrderRequest(
-                self.market, self.symbol, "BUY", "LIMIT", self.qty, bid,
-                f"q-bid-{self.orders_placed}"))
-            self.orders_placed += 1
-            self.quoted_qty += self.qty
-        if self.position > -self.max_position:
-            self.ask_order = exchange.place_order(OrderRequest(
-                self.market, self.symbol, "SELL", "LIMIT", self.qty, ask,
-                f"q-ask-{self.orders_placed}"))
-            self.orders_placed += 1
-            self.quoted_qty += self.qty
+        book = event['book']
+        for side, levels, sign in [('BUY', book['bids'], 1), ('SELL', book['asks'], -1)]:
+            price = levels[0][0] if levels else None
+            room = self.max_position - sign * self.position
+            if side in self.active:
+                oid, old_price = self.active[side]
+                if price != old_price or room <= 1e-12:
+                    exchange.cancel_order(oid)
+                continue
+            if price is not None and room + 1e-12 >= self.qty:
+                req = OrderRequest(self.market, self.symbol, side, 'LIMIT', self.qty,
+                                   price, f'q-{self.orders_placed}')
+                self.active[side] = (exchange.place_order(req), price)
+                self.orders_placed += 1
+                self.quoted_qty += self.qty
 
     def on_fill(self, event, exchange):
         if event["market"] != self.market or event["symbol"] != self.symbol:
@@ -195,11 +184,13 @@ class QuoteBothSidesStrategy:
         signed = float(event["quantity"]) * (1 if event["side"] == "BUY" else -1)
         self.position += signed
 
-    def on_book(self, event, exchange):
-        return
-
     def on_order(self, event, exchange):
-        return
+        side = event['side']
+        if (event['status'] in {'FILLED', 'CANCELED', 'REJECTED'}
+                and side in self.active and self.active[side][0] == event['order_id']):
+            del self.active[side]
 
-    def on_status(self, event):
-        return
+    def on_status(self, event, exchange):
+        if event['state'] == 'gap':
+            for oid, _ in self.active.values():
+                exchange.cancel_order(oid)

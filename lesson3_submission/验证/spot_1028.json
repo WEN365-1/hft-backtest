@@ -1,0 +1,42 @@
+{
+  "official_day": {
+    "rows": 824870,
+    "rows_with_id": 824870,
+    "first_id": 4099762699,
+    "last_id": 4100587568,
+    "missing_total": 0,
+    "duplicate_ids": 0,
+    "gaps": [],
+    "id_field": "a"
+  },
+  "local": {
+    "rows": 552536,
+    "rows_with_id": 0,
+    "first_id": null,
+    "last_id": null,
+    "missing_total": null,
+    "duplicate_ids": 0,
+    "gaps": [],
+    "id_field": "a"
+  },
+  "local_id_check": "unavailable",
+  "full_day_id_match": false,
+  "first_utc": "2026-10-28T00:00:00.040+00:00",
+  "last_utc": "2026-10-28T17:10:51.913+00:00",
+  "official_before": 0,
+  "official_after": 272334,
+  "window": {
+    "mode": "fields",
+    "local_rows": 552536,
+    "official_rows": 552536,
+    "matched": 552536,
+    "missing_in_local": 0,
+    "missing_in_official": 0,
+    "value_mismatch": 0,
+    "match_rate_local": 1.0,
+    "match_rate_official": 1.0
+  },
+  "market": "spot",
+  "symbol": "BTCUSDT",
+  "date": "2026-10-28"
+}

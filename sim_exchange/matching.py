@@ -13,7 +13,7 @@ from typing import Protocol
 
 from .account import Account, FeeSchedule
 from .interfaces import OrderRequest
-from .orderbook import SyncedOrderBook
+from .orderbook import SyncedOrderBook, levels
 
 EPS = 1e-12
 TERMINAL = {"FILLED", "CANCELED", "REJECTED"}
@@ -110,6 +110,9 @@ class MatchEngine:
         self.emit_fill = emit_fill
         self.fees = fees or FeeSchedule()
         self.account = Account(initial_cash, self.fees)
+        self.reported_account = Account(initial_cash, self.fees)
+        self.reported_orders: dict[str, dict] = {}
+        self._last_report_due = 0
         self.order_latency = as_latency(order_latency_ms, "order_latency_ms")
         self.cancel_latency = as_latency(cancel_latency_ms, "cancel_latency_ms")
         self.report_latency = as_latency(report_latency_ms, "report_latency_ms")
@@ -119,7 +122,7 @@ class MatchEngine:
         self.orders: dict[str, Order] = {}
         self._resting: set[str] = set()
         self._self_consumed: dict[tuple[str, str, str, float], float] = {}
-        self._trade_volume: dict[tuple[str, str, float], float] = {}
+        self._trade_volume: dict[tuple[str, str, str, float], float] = {}
         self._heap: list[tuple[int, int, str, object]] = []
         self._seq = 0
         self._order_seq = 0
@@ -168,6 +171,7 @@ class MatchEngine:
                       quantity=float(req.quantity), remaining=float(req.quantity),
                       created_ts=self.now)
         self.orders[order_id] = order
+        self.reported_orders[order_id] = order.payload()
 
         error = self._validate(req, order)
         if error:
@@ -199,7 +203,7 @@ class MatchEngine:
         if now is not None:
             self.now = now
         order = self.orders.get(order_id)
-        if order is None or order.status in TERMINAL:
+        if order is None or self.reported_orders[order_id]['status'] in TERMINAL:
             return False
         if order.cancel_requested_ts is not None:
             return True
@@ -253,10 +257,10 @@ class MatchEngine:
 
     def _rest(self, order: Order, book: SyncedOrderBook) -> None:
         total = book.qty(order.side, order.price)
-        order.queue_ahead = total
+        self._set_ahead(order, total)
         order.last_level_qty = total
         order.trade_base = self._trade_volume.get(
-            (order.market, order.symbol, order.price), 0.0)
+            (order.market, order.symbol, order.side, order.price), 0.0)
         order.status = "PARTIAL" if order.filled_qty > EPS else "NEW"
         self._resting.add(order.order_id)
 
@@ -287,44 +291,51 @@ class MatchEngine:
 
     # ------------------------------------------------------------ 挂单成交
     def on_trade(self, event: dict) -> None:
+        if not self._resting:
+            return
         book = self.book_getter(event["market"], event["symbol"])
         if book is None or not book.synced:
             return
         price, qty = float(event["p"]), float(event["q"])
         if qty <= EPS:
             return
-        key = (event["market"], event["symbol"], price)
+        side = 'BUY' if event['m'] else 'SELL'
+        key = (event['market'], event['symbol'], side, price)
         self._trade_volume[key] = self._trade_volume.get(key, 0.0) + qty
-        aggressor = "SELL" if event.get("m") else "BUY"
+        same_price_filled = 0.0
+        for order in self._priority_orders(event['market'], event['symbol']):
+            if order.side != side:
+                continue
+            edge = (order.price - price) * (1 if side == 'BUY' else -1)
+            if edge > EPS:
+                take = min(order.remaining, qty)
+                if take > EPS:
+                    self._fill(order, order.price, take, True)
+                    qty -= take
+            elif abs(edge) <= EPS:
+                # 同价的外部队列共享一笔成交，本方先到的订单优先占用剩余量。
+                consumed = min(order.queue_ahead, qty)
+                self._set_ahead(order, order.queue_ahead - consumed)
+                take = min(order.remaining, qty - consumed - same_price_filled)
+                if take > EPS:
+                    self._fill(order, order.price, take, True)
+                    same_price_filled += take
 
-        for order_id in list(self._resting):
-            order = self.orders[order_id]
-            if order.market != event["market"] or order.symbol != event["symbol"]:
-                continue
-            if order.side == aggressor:      # 同向成交不消耗本侧挂单
-                continue
-            if order.price is None:
-                continue
-            if order.side == "BUY":
-                if price < order.price - EPS:
-                    self._fill(order, order.price, min(order.remaining, qty), True)
-                elif abs(price - order.price) <= EPS:
-                    self._consume_queue(order, qty)
-            else:
-                if price > order.price + EPS:
-                    self._fill(order, order.price, min(order.remaining, qty), True)
-                elif abs(price - order.price) <= EPS:
-                    self._consume_queue(order, qty)
+    def _priority_orders(self, market, symbol):
+        orders = (self.orders[oid] for oid in self._resting)
+        return sorted((o for o in orders if o.key == (market, symbol)),
+                      key=lambda o: (o.side, -o.price if o.side == 'BUY' else o.price,
+                                     o.arrival_ts, int(o.order_id.split('-')[-1])))
 
-    def _consume_queue(self, order: Order, trade_qty: float) -> None:
-        consumed = min(order.queue_ahead, trade_qty)
-        order.queue_ahead -= consumed
-        leftover = trade_qty - consumed
-        if leftover > EPS and order.remaining > EPS:
-            self._fill(order, order.price, min(order.remaining, leftover), True)
+    def _set_ahead(self, order, qty):
+        if qty != order.queue_ahead:
+            order.queue_ahead = qty
+            self._report('queue', {'order_id': order.order_id, 'queue_ahead': qty})
 
     # ------------------------------------------------------------ 盘口更新
     def on_book_update(self, market: str, symbol: str, event: dict) -> None:
+        if not self._resting and not self._self_consumed:
+            return
         book = self.book_getter(market, symbol)
         if book is None or not book.synced:
             return
@@ -337,47 +348,35 @@ class MatchEngine:
                 if order.key != key:
                     continue
                 total = book.qty(order.side, order.price)
-                order.queue_ahead = total
+                self._set_ahead(order, total)
                 order.last_level_qty = total
                 order.trade_base = self._trade_volume.get(
-                    (market, symbol, order.price), 0.0)
+                    (market, symbol, order.side, order.price), 0.0)
         else:
-            sides = []
-            if event.get("bids"):
-                sides.append("BUY")
-            if event.get("asks"):
-                sides.append("SELL")
-            for side in sides:
-                self._self_consumed = {
-                    k: v for k, v in self._self_consumed.items()
-                    if not (k[0] == market and k[1] == symbol and k[2] == side)}
-                self._update_side_queue(market, symbol, side, book)
+            for side, field in [('BUY', 'bids'), ('SELL', 'asks')]:
+                changes = levels(event.get(field))
+                if not changes:
+                    continue
+                updated = {p for p, _ in changes}
+                for price in updated:
+                    self._self_consumed.pop((market, symbol, side, price), None)
+                self._update_side_queue(market, symbol, side, book, updated)
         self._match_crossed(market, symbol, book)
 
     def _update_side_queue(self, market: str, symbol: str, side: str,
-                           book: SyncedOrderBook) -> None:
-        for order_id in list(self._resting):
+                           book: SyncedOrderBook, updated: set[float]) -> None:
+        for order_id in self._resting:
             order = self.orders[order_id]
-            if order.key != (market, symbol) or order.side != side or order.price is None:
+            if order.key != (market, symbol) or order.side != side or order.price not in updated:
                 continue
             new_total = book.qty(side, order.price)
-            old_total = order.last_level_qty
-            cumulative = self._trade_volume.get((market, symbol, order.price), 0.0)
-            trade_since = max(cumulative - order.trade_base, 0.0)
-            decrease = max(old_total - new_total, 0.0)
-            cancel_qty = max(decrease - trade_since, 0.0)
-
-            ahead = min(order.queue_ahead, old_total)
-            if self.cancel_model == "back":
-                # 撤单都排在我们后面：前方只被成交消耗；但不能超过新总量。
-                ahead = min(ahead, new_total)
-            else:
-                # 按撤单前的队列结构分摊：前方承担的撤单比例 = ahead / old_total。
-                if old_total > EPS:
-                    ahead = max(ahead - cancel_qty * (ahead / old_total), 0.0)
-                ahead = min(ahead, new_total)
-
-            order.queue_ahead = ahead
+            cumulative = self._trade_volume.get((market, symbol, side, order.price), 0.0)
+            traded = max(cumulative - order.trade_base, 0.0)
+            before_cancel = max(order.last_level_qty - traded, 0.0)
+            ahead = order.queue_ahead
+            if self.cancel_model == 'pro_rata' and before_cancel > new_total:
+                ahead *= new_total / before_cancel
+            self._set_ahead(order, min(ahead, new_total))
             order.last_level_qty = new_total
             order.trade_base = cumulative
 
@@ -385,10 +384,7 @@ class MatchEngine:
         """处理“之后卖一降到买价或以下”/“买一升到卖价或以上”的挂单成交。"""
         best_ask = min(book.asks, default=None)
         best_bid = max(book.bids, default=None)
-        for order_id in list(self._resting):
-            order = self.orders[order_id]
-            if order.key != (market, symbol) or order.price is None:
-                continue
+        for order in self._priority_orders(market, symbol):
             if order.side == "BUY" and best_ask is not None and best_ask <= order.price + EPS:
                 levels = [(p, q) for p, q in sorted(book.asks.items())
                           if p <= order.price + EPS]
@@ -435,8 +431,9 @@ class MatchEngine:
 
     def _report_fill(self, order: Order, price: float, qty: float,
                      fee: float, is_maker: bool) -> None:
-        self._report("fill", {
-            "order_id": order.order_id,
+        self._report('fill', {
+            '_order': order.payload(),
+            'order_id': order.order_id,
             "client_order_id": order.client_order_id,
             "market": order.market,
             "symbol": order.symbol,
@@ -451,41 +448,48 @@ class MatchEngine:
     def _report(self, kind: str, payload: dict) -> None:
         payload = dict(payload)
         payload["exchange_ts_ms"] = self.now
-        self._schedule(self.now + self.report_latency.sample(), "report",
-                       (kind, payload))
+        # 同一回报流保持发送顺序，防止延迟抽样让旧状态覆盖新状态。
+        self._last_report_due = max(self._last_report_due, self.now + self.report_latency.sample())
+        self._schedule(self._last_report_due, 'report', (kind, payload))
 
     def _deliver(self, payload: tuple[str, dict]) -> None:
         kind, data = payload
         data = dict(data)
         data["report_ts_ms"] = self.now
-        if kind == "order":
+        if kind == 'order':
+            self.reported_orders[data['order_id']] = data
             self.emit_order(data)
-        elif kind == "fill":
+        elif kind == 'fill':
+            self.reported_account.apply_fill(data['market'], data['symbol'], data['side'],
+                                             data['quantity'], data['price'], data['fee'], data['is_maker'])
+            self.reported_orders[data['order_id']] = data.pop('_order')
             self.emit_fill(data)
+        elif kind == 'queue':
+            self.reported_orders[data['order_id']]['queue_ahead'] = data['queue_ahead']
         else:
             raise AssertionError(f"未知回报类型: {kind}")
 
     # ------------------------------------------------------------ 查询
     def open_orders(self, market: str | None = None,
                     symbol: str | None = None) -> list[dict]:
-        return [order.payload() for order in self.orders.values()
-                if order.status not in TERMINAL
-                and (market is None or order.market == market)
-                and (symbol is None or order.symbol == symbol)]
+        return [row.copy() for row in self.reported_orders.values()
+                if row['status'] not in TERMINAL
+                and (market is None or row['market'] == market)
+                and (symbol is None or row['symbol'] == symbol)]
 
     def order(self, order_id: str) -> dict | None:
-        order = self.orders.get(order_id)
-        return order.payload() if order else None
+        row = self.reported_orders.get(order_id)
+        return row.copy() if row else None
 
     def position(self, market: str, symbol: str) -> dict:
-        pos = self.account.position(market, symbol)
+        pos = self.reported_account.position(market, symbol)
         return {"market": market, "symbol": symbol, "position": pos.qty,
                 "average_entry_price": pos.avg_price or None,
                 "realized_pnl": pos.realized_pnl}
 
     def marks(self) -> dict[tuple[str, str], float]:
         marks = {}
-        for market, symbol in self.account.positions:
+        for market, symbol in self.reported_account.positions:
             book = self.book_getter(market, symbol)
             if book is not None:
                 mid, _ = book.mid_spread()
@@ -494,4 +498,4 @@ class MatchEngine:
         return marks
 
     def account_snapshot(self) -> dict:
-        return self.account.snapshot(self.marks())
+        return self.reported_account.snapshot(self.marks())

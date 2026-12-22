@@ -62,7 +62,7 @@ async def exercise(root: Path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", default="output/lesson2/submission_spot_controlled_disconnect.json")
+    parser.add_argument('--output', default='output/lesson2/controlled_disconnect_validation.json')
     args = parser.parse_args()
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     root = Path(f"data/lesson2_disconnect_{stamp}")

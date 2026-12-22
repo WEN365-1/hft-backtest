@@ -46,7 +46,7 @@ def validate(root: str, output: str) -> dict:
             if event["event_type"] == "trade":
                 source = event.get("source") or "binance_websocket_live"
                 trade_sources[f"{key[0]}.{key[1]}.{source}"] += 1
-            if event.get("source") == BACKFILL_SOURCE:
+            if event.get('source') in {BACKFILL_SOURCE, 'historical_rest_aggTrades'}:
                 backfill_integrity["rows"] += 1
                 backfill_first = (replay_ts if backfill_first is None
                                   else min(backfill_first, replay_ts))
