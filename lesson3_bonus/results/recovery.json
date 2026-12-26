@@ -1,0 +1,530 @@
+{
+  "totals": {
+    "original": 7306918,
+    "gaps": 58,
+    "missing": 57147,
+    "rest": 21589,
+    "daily_archive": 35558,
+    "merged_matched": 7364065
+  },
+  "records": [
+    {
+      "date": "2026-12-24",
+      "market": "usdm",
+      "symbol": "BTCUSDT",
+      "original": 2529870,
+      "gaps": 16,
+      "missing": 20772,
+      "rest": 209,
+      "daily_archive": 20563,
+      "merged_matched": 2550642,
+      "official_sha256": "ba11d3918a29d4b545674d1d11658218e312a6df0d1ef62596924f37c09602bc",
+      "overlay_sha256": "6d8f0ad4116123914ac2fa4e10136e34afa381d7db7042b113dd4873b3c4d6c1",
+      "raw_cross_check": {
+        "archive": "BTCUSDT-trades-2026-12-24.zip",
+        "sha256": "a53711c92f302876f24c920351355eab8ceff76cd83e567d040419d0f8bca238",
+        "agg_intervals": {
+          "matched": 20562,
+          "missing_raw_id": 1
+        },
+        "raw_rows_in_matched_intervals": 56422,
+        "unresolved": [
+          {
+            "agg_id": 3649131408,
+            "first": 8577021316,
+            "last": 8577021319,
+            "absent_ids": [
+              8577021318
+            ],
+            "reason": "missing_raw_id"
+          }
+        ]
+      },
+      "intervals": [
+        {
+          "first_id": 3648987063,
+          "last_id": 3648987954,
+          "rest": 0,
+          "daily_archive": 892,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649131115,
+          "last_id": 3649131955,
+          "rest": 0,
+          "daily_archive": 841,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649132152,
+          "last_id": 3649133046,
+          "rest": 0,
+          "daily_archive": 895,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649369438,
+          "last_id": 3649370353,
+          "rest": 0,
+          "daily_archive": 916,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649371449,
+          "last_id": 3649371962,
+          "rest": 0,
+          "daily_archive": 514,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649408900,
+          "last_id": 3649408967,
+          "rest": 0,
+          "daily_archive": 68,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649409362,
+          "last_id": 3649409598,
+          "rest": 0,
+          "daily_archive": 237,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649534469,
+          "last_id": 3649535389,
+          "rest": 0,
+          "daily_archive": 921,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649552888,
+          "last_id": 3649553770,
+          "rest": 0,
+          "daily_archive": 883,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649554603,
+          "last_id": 3649560207,
+          "rest": 0,
+          "daily_archive": 5605,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649566769,
+          "last_id": 3649567295,
+          "rest": 0,
+          "daily_archive": 527,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649568900,
+          "last_id": 3649569382,
+          "rest": 0,
+          "daily_archive": 483,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649570178,
+          "last_id": 3649576630,
+          "rest": 0,
+          "daily_archive": 6453,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649577268,
+          "last_id": 3649578595,
+          "rest": 0,
+          "daily_archive": 1328,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3649759322,
+          "last_id": 3649759516,
+          "rest": 195,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 3651056417,
+          "last_id": 3651056430,
+          "rest": 14,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-24",
+      "market": "spot",
+      "symbol": "BTCUSDT",
+      "original": 1425977,
+      "gaps": 19,
+      "missing": 11462,
+      "rest": 11462,
+      "daily_archive": 0,
+      "merged_matched": 1437439,
+      "official_sha256": "ac8bba8c1a90b614215aa604bb5bd49aac3d1900a0ca8464c1ccb0a1cfdb9bf8",
+      "overlay_sha256": "d76ceb4e2510352dbe23e75f66763fe9fc4f6fae08496e6eb3a9018564ff70e5",
+      "raw_cross_check": null,
+      "intervals": [
+        {
+          "first_id": 4180179452,
+          "last_id": 4180180175,
+          "rest": 724,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180280661,
+          "last_id": 4180280907,
+          "rest": 247,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180280935,
+          "last_id": 4180281187,
+          "rest": 253,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180281817,
+          "last_id": 4180281823,
+          "rest": 7,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180346941,
+          "last_id": 4180347999,
+          "rest": 1059,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180413129,
+          "last_id": 4180413697,
+          "rest": 569,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180441760,
+          "last_id": 4180441877,
+          "rest": 118,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180515896,
+          "last_id": 4180516649,
+          "rest": 754,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180528529,
+          "last_id": 4180529073,
+          "rest": 545,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180529713,
+          "last_id": 4180533347,
+          "rest": 3635,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180538310,
+          "last_id": 4180538851,
+          "rest": 542,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180543969,
+          "last_id": 4180544816,
+          "rest": 848,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180618749,
+          "last_id": 4180618754,
+          "rest": 6,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180663979,
+          "last_id": 4180664039,
+          "rest": 61,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4180664046,
+          "last_id": 4180665755,
+          "rest": 1710,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4181284062,
+          "last_id": 4181284283,
+          "rest": 222,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4181311060,
+          "last_id": 4181311060,
+          "rest": 1,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4181311172,
+          "last_id": 4181311228,
+          "rest": 57,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4181504033,
+          "last_id": 4181504136,
+          "rest": 104,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "market": "usdm",
+      "symbol": "BTCUSDT",
+      "original": 2110829,
+      "gaps": 11,
+      "missing": 14995,
+      "rest": 0,
+      "daily_archive": 14995,
+      "merged_matched": 2125824,
+      "official_sha256": "4c23856c2cd73c5caeb3f2d51f1ab3a075bba678a4bbf8803faa41641c96abe6",
+      "overlay_sha256": "75be8d5393f630e8a4c349723c1b4b3b915a99b9165d9360e78f9202238aa526",
+      "raw_cross_check": {
+        "archive": "BTCUSDT-trades-2026-12-23.zip",
+        "sha256": "bf3109558aa3d5ef992a82a3d5591642953dfc57e9e1db0dbaeb189ee697bbf7",
+        "agg_intervals": {
+          "matched": 14994,
+          "missing_raw_id": 1
+        },
+        "raw_rows_in_matched_intervals": 39522,
+        "unresolved": [
+          {
+            "agg_id": 3647538196,
+            "first": 8572818873,
+            "last": 8572818875,
+            "absent_ids": [
+              8572818874
+            ],
+            "reason": "missing_raw_id"
+          }
+        ]
+      },
+      "intervals": [
+        {
+          "first_id": 3647128301,
+          "last_id": 3647131875,
+          "rest": 0,
+          "daily_archive": 3575,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647380605,
+          "last_id": 3647381410,
+          "rest": 0,
+          "daily_archive": 806,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647381853,
+          "last_id": 3647384930,
+          "rest": 0,
+          "daily_archive": 3078,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647385524,
+          "last_id": 3647388473,
+          "rest": 0,
+          "daily_archive": 2950,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647415102,
+          "last_id": 3647415654,
+          "rest": 0,
+          "daily_archive": 553,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647416799,
+          "last_id": 3647417344,
+          "rest": 0,
+          "daily_archive": 546,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647512994,
+          "last_id": 3647513586,
+          "rest": 0,
+          "daily_archive": 593,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647530906,
+          "last_id": 3647531053,
+          "rest": 0,
+          "daily_archive": 148,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647537839,
+          "last_id": 3647538755,
+          "rest": 0,
+          "daily_archive": 917,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3647559760,
+          "last_id": 3647560175,
+          "rest": 0,
+          "daily_archive": 416,
+          "rest_status": "REST_-4166"
+        },
+        {
+          "first_id": 3648056045,
+          "last_id": 3648057457,
+          "rest": 0,
+          "daily_archive": 1413,
+          "rest_status": "REST_-4166"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "market": "spot",
+      "symbol": "BTCUSDT",
+      "original": 1240242,
+      "gaps": 12,
+      "missing": 9918,
+      "rest": 9918,
+      "daily_archive": 0,
+      "merged_matched": 1250160,
+      "official_sha256": "ac7842f69dd79940edd680e2381eb2aee1fbde09d88b8183fd2b6140a0970a4b",
+      "overlay_sha256": "5d157b79025941056f3ea24e529a9deb754d2c8f2b820e7e63f7a28555c37f37",
+      "raw_cross_check": null,
+      "intervals": [
+        {
+          "first_id": 4179073952,
+          "last_id": 4179075608,
+          "rest": 1657,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179206091,
+          "last_id": 4179206312,
+          "rest": 222,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179206457,
+          "last_id": 4179209790,
+          "rest": 3334,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179226319,
+          "last_id": 4179227075,
+          "rest": 757,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179227338,
+          "last_id": 4179227848,
+          "rest": 511,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179229406,
+          "last_id": 4179229496,
+          "rest": 91,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179293138,
+          "last_id": 4179293432,
+          "rest": 295,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179294675,
+          "last_id": 4179295283,
+          "rest": 609,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179299800,
+          "last_id": 4179300437,
+          "rest": 638,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179312858,
+          "last_id": 4179313304,
+          "rest": 447,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179629109,
+          "last_id": 4179630063,
+          "rest": 955,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        },
+        {
+          "first_id": 4179631468,
+          "last_id": 4179631869,
+          "rest": 402,
+          "daily_archive": 0,
+          "rest_status": "ok"
+        }
+      ]
+    }
+  ],
+  "fields": [
+    "a",
+    "p",
+    "q",
+    "f",
+    "l",
+    "T",
+    "m"
+  ],
+  "note": "REST 数据独立请求，日档补入部分只证明恢复完整性。原实录未改写。补入行没有实时接收时间，不能用于实盘时序回放。"
+}
