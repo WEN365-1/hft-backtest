@@ -28,5 +28,25 @@
     "sha256": "3a7bac6b4a53a15f2e75d216638223a84d984048c66f94152b2c005151bfee98",
     "bytes": 11872112,
     "csv": "BTCUSDT-aggTrades-2026-10-28.csv"
+  },
+  "spot-BTCUSDT-aggTrades-2026-12-23.zip": {
+    "sha256": "ac7842f69dd79940edd680e2381eb2aee1fbde09d88b8183fd2b6140a0970a4b",
+    "bytes": 17905808,
+    "csv": "BTCUSDT-aggTrades-2026-12-23.csv"
+  },
+  "usdm-BTCUSDT-aggTrades-2026-12-23.zip": {
+    "sha256": "4c23856c2cd73c5caeb3f2d51f1ab3a075bba678a4bbf8803faa41641c96abe6",
+    "bytes": 25762063,
+    "csv": "BTCUSDT-aggTrades-2026-12-23.csv"
+  },
+  "spot-BTCUSDT-aggTrades-2026-12-24.zip": {
+    "sha256": "ac8bba8c1a90b614215aa604bb5bd49aac3d1900a0ca8464c1ccb0a1cfdb9bf8",
+    "bytes": 20654050,
+    "csv": "BTCUSDT-aggTrades-2026-12-24.csv"
+  },
+  "usdm-BTCUSDT-aggTrades-2026-12-24.zip": {
+    "sha256": "ba11d3918a29d4b545674d1d11658218e312a6df0d1ef62596924f37c09602bc",
+    "bytes": 30975847,
+    "csv": "BTCUSDT-aggTrades-2026-12-24.csv"
   }
 }

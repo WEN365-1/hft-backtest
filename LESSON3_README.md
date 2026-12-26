@@ -8,7 +8,7 @@
 |---|---|---|
 | 缺页期间照常推送成交；启动前没快照也推 | `sim_exchange/exchange.py`：`_held` 只拦 `depth`，`trade` 始终 `_publish` | `test_trade_is_pushed_during_gap_and_before_first_snapshot` |
 | 现货/U 本位统一 aggTrade 并保存编号 | `live_source.py` 保留 `a/f/l`；`storage.py` 增加 `a/f/l/t` 列；`record_market.py`、`backfill_usdm_trades.py` 写入编号 | `test_live_message_uses_same_unified_trade_schema`、`test_reconcile.py` |
-| 按编号检查一天成交、列出跳号 | `reconcile_trades.py scan` | 双市场历史补采共 4,144,970 笔，0 跳号 |
+| 按编号检查一天成交、列出跳号 | `reconcile_trades.py scan` | 两日实录共 58 处跳号，逐处见 live_gap_events.json |
 | 下载官方 aggTrades 逐笔对账 | `reconcile_trades.py download/compare/aggregate` | `RECONCILIATION.md` |
 | 回调能拿到 exchange、查盘口/下单/撤单 | `SimExchange._notify` 按回调签名传入 exchange；`book/place_order/cancel_order` | `test_callback_can_query_book_and_place_order_via_exchange` |
 | 事件不可变、不再逐订阅者复制 | `events.freeze`：dict→MappingProxyType、list→tuple；`_publish` 只冻结一次 | `test_events_are_immutable_and_shared_without_copy` |
@@ -41,4 +41,4 @@ python run_lesson3_experiments.py --minutes 10
 
 [阅读与复现](lesson3_submission/00_阅读与复现.txt) 包含各市场的复核命令。[对账说明](lesson3_submission/01_成交对账说明.pdf) 和 [实验结果](lesson3_submission/02_实验结果说明.pdf) 各一页。最新汇总见 [验证目录](lesson3_submission/验证/)，旧版 output/lesson3 中的抽样报告仅作历史记录。
 
-12 月 18 日全天记录来自 REST 历史分页。12 月 19 日实时样本约 49 秒。双市场完整 UTC 日实时录制与日档核验仍待完成。联网运行 `python live_day.py` 可采集并核对下一完整日。
+12 月 18 日全天记录来自 REST 历史分页。12 月 19 日实时样本约 49 秒。2026 年 12 月 23、24 日（UTC）双市场共实录 7,306,918 笔，均与官方匹配。官方共 7,364,065 笔，58 处跳号共漏录 57,147 笔，覆盖率 99.224%。联网运行 `python live_day.py` 可采集并核对下一完整日。

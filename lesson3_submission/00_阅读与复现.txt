@@ -33,7 +33,7 @@
     python live_day.py
 
 第二条命令自动检查双市场连接，正常后等待下一个 UTC 零点前 5 分钟，录至再下一个零点后 5 分钟。北京时间约 07:55 至次日 08:05。请保持终端运行、电脑联网且不休眠。程序等待日档发布，遇到 404 会每 30 分钟重试，最长约 48 小时。每个市场的报告在 data/live_day/YYYY-MM-DD/ 下，原始录制在 raw/，均不提交。
-下载或对账中断可运行 python live_day.py --audit-only YYYY-MM-DD（替换为所录 UTC 日期）。两份报告的 full_day_id_match 都为 true 才算全天一致。若缺失，查看 local.gaps、official_before、official_after 和 window。当前 12 月 18 日的全天统计只覆盖历史接口补采，实时整日验收待补。
+下载或对账中断可运行 python live_day.py --audit-only YYYY-MM-DD（替换为所录 UTC 日期）。两份报告的 full_day_id_match 都为 true 才算全天一致。若缺失，查看 local.gaps、official_before、official_after 和 window。2026 年 12 月 23、24 日（UTC）双市场共实录 7,306,918 笔，均与官方匹配。官方共 7,364,065 笔，58 处跳号共漏录 57,147 笔，覆盖率 99.224%。这两天均有漏录，程序写出两份报告后按设计返回非零退出码。原始数据留在采集机，老师包可直接核对摘要。
 
 四、手动采集与历史复核
 
@@ -57,7 +57,9 @@ PowerShell 示例：先设置日期和市场；现货用 spot，合约改为 usd
 手动录制 25 小时需在 UTC 零点前一小时内启动，才能覆盖下一完整日。
 
 证据索引（文件名日期均为 2026 年 UTC）：
-    spot_1218.json、usdm_1218.json：同日历史接口独立补采与官方日文件的主对账。
+    spot_1223.json、usdm_1223.json、spot_1224.json、usdm_1224.json 为实录主报告。local.gaps 列出全部跳号。
+    live_gap_events.json 按市场与区间附连接异常，nearest_prior_event 为区间前最近一条关闭记录。
+    spot_1218.json、usdm_1218.json：历史接口补采对照。
     official_checksums.json：官方压缩文件名称、字节数和 SHA-256，不含行情内容。
     live_1219.json：实时短录与相同编号范围的历史接口回查。不是全天样本。
     spot_1208_*.json：两段现货录制分别对当日日档，停录期间不算段内跳号。
