@@ -1,0 +1,39 @@
+{
+  "mode": "minute_aggregate",
+  "local_rows": 1612233,
+  "official_rows": 961120,
+  "local_minutes": 1031,
+  "official_minutes": 1440,
+  "common_minutes": 1031,
+  "local_volume": 71590.60999999898,
+  "official_volume": 116154.30800000032,
+  "local_overlap_volume": 71590.60999999898,
+  "official_overlap_volume": 71599.98599999971,
+  "overlap_volume_diff_pct": -0.0001309497462853062,
+  "volume_diff_pct": -0.38365945066799606,
+  "minute_qty_diff_mean": 0.0006880689298529044,
+  "minute_qty_diff_p95": 0.0002844629705351376,
+  "minute_qty_diff_max": 0.3520048055263553,
+  "worst_minute": 29886790,
+  "worst_minute_detail": {
+    "local": {
+      "qty": 17.260000000000016,
+      "notional": 1388755.8889000008,
+      "buy_qty": 7.631,
+      "sell_qty": 9.628999999999978,
+      "count": 534,
+      "vwap": 80460.94373696405
+    },
+    "official": {
+      "qty": 26.636000000000024,
+      "notional": 2143162.190100002,
+      "buy_qty": 15.760999999999994,
+      "sell_qty": 10.87499999999999,
+      "count": 389,
+      "vwap": 80461.11240801922
+    }
+  },
+  "market": "usdm",
+  "symbol": "BTCUSDT",
+  "date": "2026-10-28"
+}

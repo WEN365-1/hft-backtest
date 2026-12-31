@@ -1,0 +1,52 @@
+{
+  "usdm-BTCUSDT-aggTrades-2026-12-18.zip": {
+    "sha256": "76d92f3e57c1bed603ea74ec023c8396b8adc2326db9240730520f4abb50da7f",
+    "bytes": 32450758,
+    "csv": "BTCUSDT-aggTrades-2026-12-18.csv"
+  },
+  "BTCUSDT-trades-2026-10-28.zip": {
+    "sha256": "81567b0f1a3f649c6d4ee7ffbe5c225cb2c7076dc80ecb467aac0e38ca1c4bae",
+    "bytes": 19138274,
+    "csv": "BTCUSDT-trades-2026-10-28.csv"
+  },
+  "BTCUSDT-aggTrades-2026-12-08.zip": {
+    "sha256": "d5a21d694add9d2e25287436d0240e978b9bfa65b98e8d2471693967cd259d13",
+    "bytes": 21192011,
+    "csv": "BTCUSDT-aggTrades-2026-12-08.csv"
+  },
+  "spot-BTCUSDT-aggTrades-2026-12-18.zip": {
+    "sha256": "79d304f908fa4b76f0e27611fee04782dfd38b20a222428fd51b327e0d1ac320",
+    "bytes": 20811738,
+    "csv": "BTCUSDT-aggTrades-2026-12-18.csv"
+  },
+  "spot-BTCUSDT-aggTrades-2026-10-28.zip": {
+    "sha256": "542292cffa36b2038807bb88bcc247daca5dda37256028cc8e64dd09419ed53a",
+    "bytes": 12175407,
+    "csv": "BTCUSDT-aggTrades-2026-10-28.csv"
+  },
+  "usdm-BTCUSDT-aggTrades-2026-10-28.zip": {
+    "sha256": "3a7bac6b4a53a15f2e75d216638223a84d984048c66f94152b2c005151bfee98",
+    "bytes": 11872112,
+    "csv": "BTCUSDT-aggTrades-2026-10-28.csv"
+  },
+  "spot-BTCUSDT-aggTrades-2026-12-23.zip": {
+    "sha256": "ac7842f69dd79940edd680e2381eb2aee1fbde09d88b8183fd2b6140a0970a4b",
+    "bytes": 17905808,
+    "csv": "BTCUSDT-aggTrades-2026-12-23.csv"
+  },
+  "usdm-BTCUSDT-aggTrades-2026-12-23.zip": {
+    "sha256": "4c23856c2cd73c5caeb3f2d51f1ab3a075bba678a4bbf8803faa41641c96abe6",
+    "bytes": 25762063,
+    "csv": "BTCUSDT-aggTrades-2026-12-23.csv"
+  },
+  "spot-BTCUSDT-aggTrades-2026-12-24.zip": {
+    "sha256": "ac8bba8c1a90b614215aa604bb5bd49aac3d1900a0ca8464c1ccb0a1cfdb9bf8",
+    "bytes": 20654050,
+    "csv": "BTCUSDT-aggTrades-2026-12-24.csv"
+  },
+  "usdm-BTCUSDT-aggTrades-2026-12-24.zip": {
+    "sha256": "ba11d3918a29d4b545674d1d11658218e312a6df0d1ef62596924f37c09602bc",
+    "bytes": 30975847,
+    "csv": "BTCUSDT-aggTrades-2026-12-24.csv"
+  }
+}

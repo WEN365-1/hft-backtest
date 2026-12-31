@@ -1,0 +1,154 @@
+{
+  "official_day": {
+    "rows": 1250160,
+    "rows_with_id": 1250160,
+    "first_id": 4178911355,
+    "last_id": 4180161514,
+    "missing_total": 0,
+    "duplicate_ids": 0,
+    "gaps": [],
+    "id_field": "a"
+  },
+  "local": {
+    "rows": 1240242,
+    "rows_with_id": 1240242,
+    "first_id": 4178911355,
+    "last_id": 4180161514,
+    "missing_total": 9918,
+    "duplicate_ids": 0,
+    "gaps": [
+      {
+        "previous_id": 4179073951,
+        "next_id": 4179075609,
+        "missing": 1657,
+        "previous_ts_ms": 1797991278413,
+        "next_ts_ms": 1797991338502,
+        "previous_utc": "2026-12-23T02:01:18.413+00:00",
+        "next_utc": "2026-12-23T02:02:18.502+00:00"
+      },
+      {
+        "previous_id": 4179206090,
+        "next_id": 4179206313,
+        "missing": 222,
+        "previous_ts_ms": 1797997027544,
+        "next_ts_ms": 1797997066169,
+        "previous_utc": "2026-12-23T03:37:07.544+00:00",
+        "next_utc": "2026-12-23T03:37:46.169+00:00"
+      },
+      {
+        "previous_id": 4179206456,
+        "next_id": 4179209791,
+        "missing": 3334,
+        "previous_ts_ms": 1797997078695,
+        "next_ts_ms": 1797997322777,
+        "previous_utc": "2026-12-23T03:37:58.695+00:00",
+        "next_utc": "2026-12-23T03:42:02.777+00:00"
+      },
+      {
+        "previous_id": 4179226318,
+        "next_id": 4179227076,
+        "missing": 757,
+        "previous_ts_ms": 1797998613811,
+        "next_ts_ms": 1797998678614,
+        "previous_utc": "2026-12-23T04:03:33.811+00:00",
+        "next_utc": "2026-12-23T04:04:38.614+00:00"
+      },
+      {
+        "previous_id": 4179227337,
+        "next_id": 4179227849,
+        "missing": 511,
+        "previous_ts_ms": 1797998711955,
+        "next_ts_ms": 1797998766675,
+        "previous_utc": "2026-12-23T04:05:11.955+00:00",
+        "next_utc": "2026-12-23T04:06:06.675+00:00"
+      },
+      {
+        "previous_id": 4179229405,
+        "next_id": 4179229497,
+        "missing": 91,
+        "previous_ts_ms": 1797998889235,
+        "next_ts_ms": 1797998907787,
+        "previous_utc": "2026-12-23T04:08:09.235+00:00",
+        "next_utc": "2026-12-23T04:08:27.787+00:00"
+      },
+      {
+        "previous_id": 4179293137,
+        "next_id": 4179293433,
+        "missing": 295,
+        "previous_ts_ms": 1798004450755,
+        "next_ts_ms": 1798004475043,
+        "previous_utc": "2026-12-23T05:40:50.755+00:00",
+        "next_utc": "2026-12-23T05:41:15.043+00:00"
+      },
+      {
+        "previous_id": 4179294674,
+        "next_id": 4179295284,
+        "missing": 609,
+        "previous_ts_ms": 1798004597588,
+        "next_ts_ms": 1798004662149,
+        "previous_utc": "2026-12-23T05:43:17.588+00:00",
+        "next_utc": "2026-12-23T05:44:22.149+00:00"
+      },
+      {
+        "previous_id": 4179299799,
+        "next_id": 4179300438,
+        "missing": 638,
+        "previous_ts_ms": 1798005093153,
+        "next_ts_ms": 1798005194958,
+        "previous_utc": "2026-12-23T05:51:33.153+00:00",
+        "next_utc": "2026-12-23T05:53:14.958+00:00"
+      },
+      {
+        "previous_id": 4179312857,
+        "next_id": 4179313305,
+        "missing": 447,
+        "previous_ts_ms": 1798006678606,
+        "next_ts_ms": 1798006696510,
+        "previous_utc": "2026-12-23T06:17:58.606+00:00",
+        "next_utc": "2026-12-23T06:18:16.510+00:00"
+      },
+      {
+        "previous_id": 4179629108,
+        "next_id": 4179630064,
+        "missing": 955,
+        "previous_ts_ms": 1798034683010,
+        "next_ts_ms": 1798034749628,
+        "previous_utc": "2026-12-23T14:04:43.010+00:00",
+        "next_utc": "2026-12-23T14:05:49.628+00:00"
+      },
+      {
+        "previous_id": 4179631467,
+        "next_id": 4179631870,
+        "missing": 402,
+        "previous_ts_ms": 1798034811192,
+        "next_ts_ms": 1798034841594,
+        "previous_utc": "2026-12-23T14:06:51.192+00:00",
+        "next_utc": "2026-12-23T14:07:21.594+00:00"
+      }
+    ],
+    "id_field": "a"
+  },
+  "local_id_check": "complete",
+  "full_day_id_match": false,
+  "first_utc": "2026-12-23T00:00:00.093+00:00",
+  "last_utc": "2026-12-23T23:59:58.698+00:00",
+  "official_before": 0,
+  "official_after": 0,
+  "window": {
+    "mode": "agg_trade_id",
+    "local_rows": 1240242,
+    "official_rows": 1250160,
+    "matched": 1240242,
+    "missing_in_local": 9918,
+    "missing_in_official": 0,
+    "value_mismatch": 0,
+    "unidentified_rows": 0,
+    "duplicate_rows": 0,
+    "conflicting_ids": [],
+    "match_rate_local": 1.0,
+    "match_rate_official": 0.9920666154732194
+  },
+  "market": "spot",
+  "symbol": "BTCUSDT",
+  "date": "2026-12-23"
+}

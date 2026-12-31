@@ -1,0 +1,21 @@
+{
+  "command": "python -B -m pytest -q -p no:cacheprovider",
+  "python": "3.12.14",
+  "packages": {
+    "pandas": "3.0.1",
+    "pyarrow": "26.0.0",
+    "numpy": "2.5.4",
+    "requests": "2.34.2",
+    "websockets": "17.4",
+    "urllib3": "2.8.0",
+    "pytest": "9.2.0"
+  },
+  "passed": 64,
+  "tests": {
+    "test_collect_day.py": 1,
+    "test_lesson3_interfaces.py": 6,
+    "test_matching.py": 17,
+    "test_reconcile.py": 7,
+    "test_sim_exchange.py": 33
+  }
+}

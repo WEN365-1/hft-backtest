@@ -1,0 +1,22 @@
+[
+  {
+    "market": "spot",
+    "utc_date": "2026-12-18",
+    "rows": 1464567,
+    "hour_side_buckets": 48,
+    "count_mismatches": 0,
+    "volume_mismatches": 0,
+    "volume_btc": "27390.28075000",
+    "source": "historical_rest_aggTrades"
+  },
+  {
+    "market": "usdm",
+    "utc_date": "2026-12-18",
+    "rows": 2680403,
+    "hour_side_buckets": 48,
+    "count_mismatches": 0,
+    "volume_mismatches": 0,
+    "volume_btc": "300440.027",
+    "source": "historical_rest_aggTrades"
+  }
+]

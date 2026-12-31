@@ -1,0 +1,13 @@
+{
+  "mode": "agg_trade_id",
+  "local_rows": 850,
+  "official_rows": 1000,
+  "matched": 850,
+  "missing_in_local": 150,
+  "missing_in_official": 0,
+  "value_mismatch": 0,
+  "samples": [],
+  "match_rate_local": 1.0,
+  "match_rate_official": 0.85,
+  "source": "data-api.binance.vision /api/v3/aggTrades"
+}
