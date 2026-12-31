@@ -2,8 +2,6 @@
 
 本分支在作业二行情链路之上补齐了下单、撤单、撮合、成交回报与账户，并把缺页行为、成交编号对账和接口细节按作业要求落地。
 
-加分项见[双日实录研究](lesson3_bonus/双日实录研究.pdf)、[复核与运行说明](lesson3_bonus/README.md)。下载后打开 lesson3_bonus/demo.html 可以离线比较只差 1 毫秒的撤单结果。
-
 ## 一、作业要求与实现位置
 
 | 作业要求 | 实现 | 验收 |
@@ -26,7 +24,7 @@
 | 手续费分市场/ maker-taker | `FeeSchedule`：spot 0.1%/0.1%，usdm 0.02%/0.05% | 测试中的 fees 断言 |
 | 订单状态与成交回调 | `on_order`、`on_fill`，话题 `market.symbol.order/fill` | 所有撮合测试 |
 | 账户现金/持仓/手续费/已实现/未实现 | `account.py`：现货现金流、U 本位已实现盈亏；`snapshot()` | `test_market_buy_walks_two_ask_levels`、实验输出 |
-| 至少 8 个手算场景 | `tests/test_matching.py` 17 个场景 | 基础版 64 项，加分版合计 82 项 |
+| 至少 8 个手算场景 | `tests/test_matching.py` 17 个场景 | 64 项测试全部通过 |
 | 旧策略在新交易所重跑并解释差异 | `run_lesson3_experiments.py` + `LegacyImbalanceStrategy` | `LESSON3_RESULTS.md` |
 | 买一/卖一挂单策略，两种队列模型比较 | `QuoteBothSidesStrategy` | `LESSON3_RESULTS.md` |
 | 订单到达前不成交、回报到达前看不到 | 调度器 + `report_latency` | `test_order_never_fills_before_arrival_or_reports_before_latency` |
@@ -39,12 +37,8 @@
 python -m pip install -r requirements.txt
 python -m pytest -q
 python run_lesson3_experiments.py --minutes 10
-python -m lesson3_bonus.summarize --check
-python -m lesson3_bonus.recovery --check-summary
 ```
 
-本分支共 82 项测试，其中基础版 64 项、加分研究 18 项。[基础版测试存档](lesson3_submission/验证/test_summary.json) 记录最初的 64 项。最后两条命令根据已提交的分段统计和对账摘要复核研究结果，无需下载原始行情。
-
-[阅读与复现](lesson3_submission/00_阅读与复现.txt) 包含各市场的复核命令。[对账说明](lesson3_submission/01_成交对账说明.pdf) 和 [实验结果](lesson3_submission/02_实验结果说明.pdf) 各一页。基础作业的汇总见 [验证目录](lesson3_submission/验证/)，旧版 output/lesson3 中的抽样报告仅作历史记录。
+[阅读与复现](lesson3_submission/00_阅读与复现.txt) 包含各市场的复核命令。[对账说明](lesson3_submission/01_成交对账说明.pdf) 和 [实验结果](lesson3_submission/02_实验结果说明.pdf) 各一页。最新汇总见 [验证目录](lesson3_submission/验证/)，旧版 output/lesson3 中的抽样报告仅作历史记录。
 
 12 月 18 日全天记录来自 REST 历史分页。12 月 19 日实时样本约 49 秒。2026 年 12 月 23、24 日（UTC）双市场共实录 7,306,918 笔，均与官方匹配。官方共 7,364,065 笔，58 处跳号共漏录 57,147 笔，覆盖率 99.224%。联网运行 `python live_day.py` 可采集并核对下一完整日。
