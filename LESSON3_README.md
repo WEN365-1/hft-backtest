@@ -39,8 +39,12 @@
 python -m pip install -r requirements.txt
 python -m pytest -q
 python run_lesson3_experiments.py --minutes 10
+python -m lesson3_bonus.summarize --check
+python -m lesson3_bonus.recovery --check-summary
 ```
 
-[阅读与复现](lesson3_submission/00_阅读与复现.txt) 包含各市场的复核命令。[对账说明](lesson3_submission/01_成交对账说明.pdf) 和 [实验结果](lesson3_submission/02_实验结果说明.pdf) 各一页。最新汇总见 [验证目录](lesson3_submission/验证/)，旧版 output/lesson3 中的抽样报告仅作历史记录。
+本分支共 82 项测试，其中基础版 64 项、加分研究 18 项。[基础版测试存档](lesson3_submission/验证/test_summary.json) 记录最初的 64 项。最后两条命令根据已提交的分段统计和对账摘要复核研究结果，无需下载原始行情。
+
+[阅读与复现](lesson3_submission/00_阅读与复现.txt) 包含各市场的复核命令。[对账说明](lesson3_submission/01_成交对账说明.pdf) 和 [实验结果](lesson3_submission/02_实验结果说明.pdf) 各一页。基础作业的汇总见 [验证目录](lesson3_submission/验证/)，旧版 output/lesson3 中的抽样报告仅作历史记录。
 
 12 月 18 日全天记录来自 REST 历史分页。12 月 19 日实时样本约 49 秒。2026 年 12 月 23、24 日（UTC）双市场共实录 7,306,918 笔，均与官方匹配。官方共 7,364,065 笔，58 处跳号共漏录 57,147 笔，覆盖率 99.224%。联网运行 `python live_day.py` 可采集并核对下一完整日。
